@@ -1,0 +1,162 @@
+import SwiftUI
+
+enum FL {
+    static let canvas = Color(hex: 0x0D0E11)
+    static let surface = Color(hex: 0x14161B)
+    static let elevated = Color(hex: 0x1C1F26)
+    static let accent = Color(hex: 0x6366F1)
+
+    static let accentLight = Color(hex: 0xA5B4FC)
+    static let primaryText = Color(hex: 0xF4F4F5)
+    static let secondaryText = Color(hex: 0xA1A1AA)
+    static let muted = Color(hex: 0x71717A)
+
+    static let success = Color(hex: 0x34D399)
+    static let warning = Color(hex: 0xFBBF24)
+    static let danger = Color(hex: 0xFB7185)
+
+    static let border = Color.white.opacity(0.08)
+
+    static let spring = Animation.spring(
+        response: 0.3,
+        dampingFraction: 0.8
+    )
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: 1
+        )
+    }
+}
+
+struct SurfaceModifier: ViewModifier {
+    var radius: CGFloat = 14
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(
+                    cornerRadius: radius,
+                    style: .continuous
+                )
+                .fill(FL.surface)
+            )
+            .overlay(
+                RoundedRectangle(
+                    cornerRadius: radius,
+                    style: .continuous
+                )
+                .stroke(FL.border, lineWidth: 1)
+            )
+    }
+}
+
+extension View {
+    func flSurface(radius: CGFloat = 14) -> some View {
+        modifier(SurfaceModifier(radius: radius))
+    }
+}
+
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(
+                LinearGradient(
+                    colors: [
+                        FL.accent,
+                        Color(hex: 0x5558DD)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: 11,
+                    style: .continuous
+                )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 11)
+                    .stroke(Color.white.opacity(0.12))
+            )
+            .shadow(
+                color: FL.accent.opacity(0.18),
+                radius: 14,
+                y: 5
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
+            .animation(
+                FL.spring,
+                value: configuration.isPressed
+            )
+    }
+}
+
+struct IconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(FL.secondaryText)
+            .frame(width: 32, height: 32)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(
+                        configuration.isPressed
+                            ? FL.elevated
+                            : Color.clear
+                    )
+            )
+    }
+}
+
+struct SectionCaption: View {
+    let title: String
+
+    init(_ title: String) {
+        self.title = title
+    }
+
+    var body: some View {
+        Text(title.uppercased())
+            .font(.system(size: 10, weight: .semibold))
+            .tracking(1.3)
+            .foregroundStyle(FL.muted)
+    }
+}
+
+struct FocusLogo: View {
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "scope")
+                .font(.system(size: 21, weight: .medium))
+                .foregroundStyle(FL.accentLight)
+
+            Text("FocusLock")
+                .font(.system(size: 17, weight: .semibold))
+
+            Text("AI")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(FL.accentLight)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(
+                    FL.accent.opacity(0.14),
+                    in: Capsule()
+                )
+        }
+    }
+}
