@@ -48,7 +48,7 @@ struct SetupView: View {
                 ScrollView {
                     VStack(
                         alignment: .leading,
-                        spacing: 26
+                        spacing: 20
                     ) {
                         introduction
 
@@ -64,7 +64,7 @@ struct SetupView: View {
                     }
                     .frame(maxWidth: 610)
                     .padding(.horizontal, 40)
-                    .padding(.vertical, 42)
+                    .padding(.vertical, 24)
                     .frame(maxWidth: .infinity)
                 }
             }
@@ -151,8 +151,8 @@ struct SetupView: View {
         }
         .padding(.horizontal, 28)
         // Leaves the window's traffic lights clear in the hidden-title-bar window.
-        .padding(.top, 22)
-        .frame(height: 88)
+        .padding(.top, 18)
+        .frame(height: 80)
         .overlay(alignment: .bottom) {
             FL.border.frame(height: 1)
         }
@@ -178,10 +178,10 @@ struct SetupView: View {
     }
 
     private var materialSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             SectionCaption("Study materials")
 
-            VStack(spacing: 14) {
+            VStack(spacing: 10) {
                 Image(systemName: "doc.badge.plus")
                     .font(.system(size: 31))
                     .foregroundStyle(
@@ -219,7 +219,7 @@ struct SetupView: View {
                 .buttonStyle(.bordered)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 185)
+            .frame(height: 156)
             .background(
                 RoundedRectangle(cornerRadius: 16)
                     .fill(
@@ -307,7 +307,7 @@ struct SetupView: View {
     }
 
     private var durationSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             SectionCaption("Session length")
 
             HStack(spacing: 9) {
@@ -323,7 +323,7 @@ struct SetupView: View {
                                 weight: .medium
                             ))
                             .frame(maxWidth: .infinity)
-                            .frame(height: 43)
+                            .frame(height: 40)
                             .foregroundStyle(
                                 store.durationMinutes == minutes
                                     ? FL.accentLight
@@ -372,7 +372,7 @@ struct SetupView: View {
     }
 
     private var providerSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             SectionCaption("AI tutor")
 
             HStack(spacing: 12) {
@@ -424,7 +424,7 @@ struct SetupView: View {
     }
 
     private var startButton: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             Button {
                 starting = true
 

@@ -19,6 +19,7 @@ struct FocusLockAIApp: App {
             width: 1_080,
             height: 820
         )
+        .defaultPosition(.center)
         .windowStyle(.hiddenTitleBar)
         .modelContainer(
             for: [
