@@ -16,6 +16,8 @@ struct SetupView: View {
 
     @State private var showSettings = false
 
+    @State private var canvas = CanvasStore()
+
     @State private var showImporter = false
 
     @State private var isTargeted = false
@@ -57,6 +59,8 @@ struct SetupView: View {
                            !store.isStarting {
                             interruptedBanner
                         }
+
+                        CanvasSectionView(canvas: canvas)
 
                         materialSection
 

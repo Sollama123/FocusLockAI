@@ -75,9 +75,35 @@ struct AppPreferences {
         defaults.set(minutes, forKey: Keys.durationMinutes)
     }
 
+    func loadCanvasBaseURL() -> URL? {
+        guard
+            let raw = defaults.string(
+                forKey: Keys.canvasBaseURL
+            )
+        else {
+            return nil
+        }
+
+        return CanvasConfiguration.normalizedBaseURL(from: raw)
+    }
+
+    func saveCanvasBaseURL(_ url: URL?) {
+        if let url {
+            defaults.set(
+                url.absoluteString,
+                forKey: Keys.canvasBaseURL
+            )
+        } else {
+            defaults.removeObject(
+                forKey: Keys.canvasBaseURL
+            )
+        }
+    }
+
     private enum Keys {
         static let provider = "focuslock.selectedProvider"
         static let durationMinutes = "focuslock.durationMinutes"
+        static let canvasBaseURL = "focuslock.canvasBaseURL"
 
         static func model(_ provider: AIProvider) -> String {
             "focuslock.model.\(provider.keychainAccount)"

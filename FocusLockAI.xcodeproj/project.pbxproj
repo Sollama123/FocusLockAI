@@ -34,6 +34,11 @@
 		0398E57FA8CF3F3892AAB49A /* DocumentImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C8F3B89F677C3B5CDE831CE /* DocumentImporterTests.swift */; };
 		87AC4D93447C73E845255D18 /* StudyStoreStartupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF42D4C36BD8CE43A322447 /* StudyStoreStartupTests.swift */; };
 		19184BD8C633EB4B0B698C33 /* StudyStoreTutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A02CDB450414815530068BF /* StudyStoreTutorTests.swift */; };
+		3ADADACC77FC572CC72CFB37 /* CanvasModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4F08BB0BFCFBADEBE8C54F /* CanvasModels.swift */; };
+		EA6292DE766CA405D9965E75 /* CanvasService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C5B32BF9AF37EB1EE5FF182 /* CanvasService.swift */; };
+		A30770764F8C842BFF16C29D /* CanvasStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A133CFE05CFC866E9047D99 /* CanvasStore.swift */; };
+		006EC7B7373BF09A2ADBD7B6 /* CanvasViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6FDF919C7842911D21CDC2 /* CanvasViews.swift */; };
+		3FA752CC75C75F6C5E5BA5CC /* CanvasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172606AA2736D3B32B4AB90C /* CanvasTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -76,6 +81,11 @@
 		6C8F3B89F677C3B5CDE831CE /* DocumentImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentImporterTests.swift; sourceTree = "<group>"; };
 		6EF42D4C36BD8CE43A322447 /* StudyStoreStartupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStoreStartupTests.swift; sourceTree = "<group>"; };
 		1A02CDB450414815530068BF /* StudyStoreTutorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStoreTutorTests.swift; sourceTree = "<group>"; };
+		8E4F08BB0BFCFBADEBE8C54F /* CanvasModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasModels.swift; sourceTree = "<group>"; };
+		8C5B32BF9AF37EB1EE5FF182 /* CanvasService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasService.swift; sourceTree = "<group>"; };
+		3A133CFE05CFC866E9047D99 /* CanvasStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasStore.swift; sourceTree = "<group>"; };
+		BF6FDF919C7842911D21CDC2 /* CanvasViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasViews.swift; sourceTree = "<group>"; };
+		172606AA2736D3B32B4AB90C /* CanvasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -120,6 +130,7 @@
 			children = (
 				9B5B6CDD4288CC7D775E661C /* SessionSummaryView.swift */,
 				74829DADFA08F34D96A34AF0 /* SetupView.swift */,
+				BF6FDF919C7842911D21CDC2 /* CanvasViews.swift */,
 			);
 			path = Setup;
 			sourceTree = "<group>";
@@ -133,6 +144,7 @@
 				ECF5D3A658E2F9F77A408C6B /* Preferences */,
 				8A9AECC5C63E2A29B3D10DCD /* Security */,
 				F9625002B613035BCF4C0A09 /* Study */,
+				079923B09C2CC24D445043A8 /* Canvas */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -248,8 +260,19 @@
 				6C8F3B89F677C3B5CDE831CE /* DocumentImporterTests.swift */,
 				6EF42D4C36BD8CE43A322447 /* StudyStoreStartupTests.swift */,
 				1A02CDB450414815530068BF /* StudyStoreTutorTests.swift */,
+				172606AA2736D3B32B4AB90C /* CanvasTests.swift */,
 			);
 			path = FocusLockAITests;
+			sourceTree = "<group>";
+		};
+		079923B09C2CC24D445043A8 /* Canvas */ = {
+			isa = PBXGroup;
+			children = (
+				8E4F08BB0BFCFBADEBE8C54F /* CanvasModels.swift */,
+				8C5B32BF9AF37EB1EE5FF182 /* CanvasService.swift */,
+				3A133CFE05CFC866E9047D99 /* CanvasStore.swift */,
+			);
+			path = Canvas;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -353,6 +376,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				006EC7B7373BF09A2ADBD7B6 /* CanvasViews.swift in Sources */,
+				A30770764F8C842BFF16C29D /* CanvasStore.swift in Sources */,
+				EA6292DE766CA405D9965E75 /* CanvasService.swift in Sources */,
+				3ADADACC77FC572CC72CFB37 /* CanvasModels.swift in Sources */,
 				DE0F83DC0409C6A68E5643F5 /* AIStreamParser.swift in Sources */,
 				8648FA5A5939AAF75C1447BC /* AIProvider.swift in Sources */,
 				499B9D1BD4071782BE13A98E /* AIService.swift in Sources */,
@@ -378,6 +405,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3FA752CC75C75F6C5E5BA5CC /* CanvasTests.swift in Sources */,
 				28A09AD092FF4F1172893549 /* TestSupport.swift in Sources */,
 				7D9F3EAF0F10504DA8A8E0DF /* FocusTimerTests.swift in Sources */,
 				7C211DBB9F850C6DAF01E588 /* StudySupportTests.swift in Sources */,
