@@ -8,7 +8,7 @@
   A local-first, native macOS study workspace that pairs a distraction-free focus session with a multimodal AI tutor.
 </p>
 
-> **Phase 1 stabilization status:** Implemented on the local branch `development/phase-1-stabilization`, based on `main` at `1827d87`. Verified locally with Xcode 27.3 (`27C47`), Swift 6.4.4, and the macOS 27.3 SDK: Debug and Release builds succeed with zero Swift compiler warnings, 94 deterministic XCTest cases pass with 0 failures, and a locally signed Release app (`Sign to Run Locally` / ad-hoc) passes `codesign --verify --deep --strict` and launched to the real 1080×820 Setup screen. The CI workflow is configured but has not been executed remotely. Live provider calls, the fullscreen lock takeover, and manual locked-workspace QA were not exercised in this environment. See [Validation performed](#validation-performed).
+> **Phase 1 stabilization status:** Implemented on `development/phase-1-stabilization` and merged to `main` (based on `1827d87`). Verified locally with Xcode 27.3 (`27C47`), Swift 6.4.4, and the macOS 27.3 SDK: Debug and Release builds succeed with zero Swift compiler warnings, 94 deterministic XCTest cases pass with 0 failures, and a locally signed Release app (`Sign to Run Locally` / ad-hoc) passes `codesign --verify --deep --strict` and launched to the real 1080×820 Setup screen. GitHub Actions CI run `50443402748` on `main` passed. Live provider calls, the fullscreen lock takeover, and manual locked-workspace QA were not exercised in this environment. See [Validation performed](#validation-performed).
 
 ## What it does
 
@@ -72,7 +72,7 @@ xcodebuild \
   test
 ```
 
-CI is defined in `.github/workflows/macos-ci.yml` (Debug build, Release build, unit tests; no secrets, read-only token). It is configured but has not been run on GitHub in this phase.
+CI is defined in `.github/workflows/macos-ci.yml` (Debug build, Release build, unit tests; no secrets, read-only token). GitHub Actions run `50443402748` on `main` passed in 1m25s.
 
 ## Feature scope
 
@@ -204,7 +204,7 @@ FocusLockAITests/
 
 ## Validation performed
 
-Environment: macOS 27.0.1 (`26A434`), Xcode 27.3 (`27C47`), Swift 6.4.4, arm64, macOS SDK 27.3. Branch `development/phase-1-stabilization` starts from `main`/`origin/main` at `1827d87510bf908d9911e2cf6d81da87fe6a815e`; Phase 1 changes are local only and were not pushed.
+Environment: macOS 27.0.1 (`26A434`), Xcode 27.3 (`27C47`), Swift 6.4.4, arm64, macOS SDK 27.3. Branch `development/phase-1-stabilization` starts from `main` at `1827d87510bf908d9911e2cf6d81da87fe6a815e`; both `main` and the branch were pushed to GitHub at `cbaa1f2`. GitHub Actions CI run `50443402748` passed on `main` in 1m25s (Debug build, Release build, 94 unit tests).
 
 - **Debug build (real Xcode):** `xcodebuild -project FocusLockAI.xcodeproj -scheme FocusLockAI -configuration Debug -destination 'platform=macOS' -derivedDataPath .build/DerivedData CODE_SIGNING_ALLOWED=NO build` — `** BUILD SUCCEEDED **`, zero Swift compiler warnings. The only build log warning is AppIntents metadata extraction being skipped because the app does not link `AppIntents.framework`.
 - **Release build (real Xcode):** the same command with `-configuration Release` and `-derivedDataPath .build/DerivedData-Release` — `** BUILD SUCCEEDED **`, zero Swift compiler warnings (same informational AppIntents metadata note).
@@ -212,7 +212,7 @@ Environment: macOS 27.0.1 (`26A434`), Xcode 27.3 (`27C47`), Swift 6.4.4, arm64, 
 - **Signed app:** `xcodebuild ... -configuration Release -derivedDataPath .build/DerivedData-Signed build` produced `FocusLockAI.app` signed with **Sign to Run Locally** (ad-hoc, hardened runtime flag present). `codesign --verify --deep --strict --verbose=2` reported `valid on disk` and `satisfies its Designated Requirement`; embedded entitlements include App Sandbox, outgoing network client, and user-selected file read/write. The app was copied to `/Users/samuelkaplan/AgentWorkspace/documents/FocusLockAI.app`.
 - **Real app launch:** the signed app was launched with `open`; `pgrep` confirmed the process path under `documents/FocusLockAI.app`, and `CGWindowListCopyWindowInfo` reported the real `FocusLock AI` window as on-screen at 1080×820 points. A window-only `screencapture -l` image was inspected and showed the obsidian/indigo Setup screen (materials drop zone, 50-minute preset, OpenAI `gpt-4o`, disabled Start button, `⌃⇧⌘L` recovery caption, 0-day streak footer). The unrelated `FocusLockPreview` app was not used for this verification; the real app was terminated afterward.
 - **Static project checks:** `plutil -lint` passed for `Info.plist`, `FocusLockAI.entitlements`, and `project.pbxproj`; `xmllint --noout` passed for the shared scheme and workspace metadata; asset JSON and PNG icon dimensions were checked; `git diff --check` passed.
-- **Not run / not verified:** live OpenAI, Anthropic, Gemini, or Ollama requests (no paid/authenticated provider calls or secrets were used); fullscreen lock takeover, display-change curtains, keyboard monitor, and manual emergency-recovery flows in the running app; Force Quit/logout/OS recovery; Keychain save/delete UI flows with real keys; remote GitHub Actions execution; Developer ID signing or notarization.
+- **Not run / not verified:** live OpenAI, Anthropic, Gemini, or Ollama requests (no paid/authenticated provider calls or secrets were used); fullscreen lock takeover, display-change curtains, keyboard monitor, and manual emergency-recovery flows in the running app; Force Quit/logout/OS recovery; Keychain save/delete UI flows with real keys; Developer ID signing or notarization.
 
 ## Known limitations
 
@@ -224,7 +224,6 @@ Environment: macOS 27.0.1 (`26A434`), Xcode 27.3 (`27C47`), Swift 6.4.4, arm64, 
 - The automated test suite is hosted by the app but injects an in-memory SwiftData container, an `AIService` double, a credential-checker double, and a no-op workspace presenter. Real fullscreen window management, keyboard event monitoring, display-change behavior, `URLSession` transport, and live providers are therefore implemented but not covered by automated tests or live verification in Phase 1.
 - The default signing configuration is ad hoc. For distribution outside your Mac, configure a Developer ID/App Store signing identity, appropriate provisioning, notarization, and a Keychain Sharing plan.
 - Local Keychain access on ad-hoc rebuilds can prompt again because the code signature changes. A stable Apple Development team avoids that.
-- CI (`.github/workflows/macos-ci.yml`) is configured but has not been pushed or run remotely.
 
 ## Possible next steps
 
