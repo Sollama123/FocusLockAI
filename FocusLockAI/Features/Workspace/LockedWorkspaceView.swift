@@ -49,9 +49,17 @@ struct LockedWorkspaceView: View {
             }
 
             if store.lock.showEmergencyExit {
-                EmergencyExitView(
-                    manager: store.lock
-                )
+                Group {
+                    if store.lock.isDeepFocus {
+                        DeepFocusExitView(
+                            manager: store.lock
+                        )
+                    } else {
+                        EmergencyExitView(
+                            manager: store.lock
+                        )
+                    }
+                }
                 .transition(.opacity)
                 .zIndex(20)
             }
@@ -229,6 +237,35 @@ struct WorkspaceHUD: View {
                 }
 
                 Spacer()
+
+                if store.lock.isDeepFocus {
+                    HStack(spacing: 6) {
+                        Image(
+                            systemName: "lock.shield.fill"
+                        )
+
+                        Text("Deep Focus")
+                    }
+                    .font(.system(
+                        size: 11,
+                        weight: .semibold
+                    ))
+                    .foregroundStyle(FL.accentLight)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        FL.accent.opacity(0.14),
+                        in: Capsule()
+                    )
+                    .overlay(
+                        Capsule()
+                            .stroke(FL.accent.opacity(0.35))
+                    )
+                    .help(
+                        "Ending early requires a cool-down, a reflection, and typing a passage exactly. Emergency recovery: ⌃⇧⌘L."
+                    )
+                    .accessibilityLabel("Deep Focus is on")
+                }
 
                 HStack(spacing: 7) {
                     Image(systemName: "sparkles")

@@ -176,7 +176,7 @@ struct EmergencyExitView: View {
     }
 }
 
-private final class ChallengeTextView: NSTextView {
+final class ManualOnlyTextView: NSTextView {
     override func paste(_ sender: Any?) {
         NSSound.beep()
     }
@@ -187,6 +187,13 @@ private final class ChallengeTextView: NSTextView {
 
     override func pasteAsRichText(_ sender: Any?) {
         NSSound.beep()
+    }
+
+    override func readSelection(
+        from pboard: NSPasteboard,
+        type: NSPasteboard.PasteboardType
+    ) -> Bool {
+        false
     }
 
     override func performKeyEquivalent(
@@ -275,7 +282,7 @@ struct ManualEntryField: NSViewRepresentable {
     func makeNSView(
         context: Context
     ) -> NSTextView {
-        let view = ChallengeTextView()
+        let view = ManualOnlyTextView()
 
         view.delegate = context.coordinator
 

@@ -47,6 +47,9 @@
 		D39E52E833D53D732012C1F5 /* OfficeExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B0B1145B833BF0EA074349 /* OfficeExtractorTests.swift */; };
 		6A49363C72DA132DDA6CCE15 /* TutorConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94554F18BEBDB874CAD0C280 /* TutorConversation.swift */; };
 		A05FDAD816F0E365876143B4 /* ConversationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 420FBAB3E278B2A3DD8BA6AA /* ConversationTests.swift */; };
+		D35471365A99CAF6BFBB0837 /* DeepFocusExit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8046A0DDA92A6E60DCB1425E /* DeepFocusExit.swift */; };
+		E7872D2BAA82479D5B2E001C /* DeepFocusExitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06D29D340A55CC72D5AB12C /* DeepFocusExitView.swift */; };
+		3FD27CF653296DF236BDB860 /* DeepFocusExitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51C144CA56A64C9DB3C31862 /* DeepFocusExitTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +105,9 @@
 		83B0B1145B833BF0EA074349 /* OfficeExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeExtractorTests.swift; sourceTree = "<group>"; };
 		94554F18BEBDB874CAD0C280 /* TutorConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorConversation.swift; sourceTree = "<group>"; };
 		420FBAB3E278B2A3DD8BA6AA /* ConversationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationTests.swift; sourceTree = "<group>"; };
+		8046A0DDA92A6E60DCB1425E /* DeepFocusExit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepFocusExit.swift; sourceTree = "<group>"; };
+		A06D29D340A55CC72D5AB12C /* DeepFocusExitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepFocusExitView.swift; sourceTree = "<group>"; };
+		51C144CA56A64C9DB3C31862 /* DeepFocusExitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepFocusExitTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -138,6 +144,7 @@
 			children = (
 				D1831ED87356501CDBA1FE36 /* FocusTimer.swift */,
 				8EE625059298D36DDF09ED16 /* WindowLockManager.swift */,
+				8046A0DDA92A6E60DCB1425E /* DeepFocusExit.swift */,
 			);
 			path = Focus;
 			sourceTree = "<group>";
@@ -228,6 +235,7 @@
 				6CFD36AB69D74300013FFD32 /* EmergencyExitView.swift */,
 				1E16825EAB6FFECB541BE59F /* LockedWorkspaceView.swift */,
 				0DE59F83BCBC27951D3BE42B /* TutorView.swift */,
+				A06D29D340A55CC72D5AB12C /* DeepFocusExitView.swift */,
 			);
 			path = Workspace;
 			sourceTree = "<group>";
@@ -283,6 +291,7 @@
 				0EA6549BFA07113C14EB583A /* LibraryTests.swift */,
 				83B0B1145B833BF0EA074349 /* OfficeExtractorTests.swift */,
 				420FBAB3E278B2A3DD8BA6AA /* ConversationTests.swift */,
+				51C144CA56A64C9DB3C31862 /* DeepFocusExitTests.swift */,
 			);
 			path = FocusLockAITests;
 			sourceTree = "<group>";
@@ -408,6 +417,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7872D2BAA82479D5B2E001C /* DeepFocusExitView.swift in Sources */,
+				D35471365A99CAF6BFBB0837 /* DeepFocusExit.swift in Sources */,
 				6A49363C72DA132DDA6CCE15 /* TutorConversation.swift in Sources */,
 				1C5B83C51B2F0C5D03973B0D /* DocumentExtractors.swift in Sources */,
 				588D7CF1CDFE3AC21A318B99 /* LibraryStore.swift in Sources */,
@@ -442,6 +453,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3FD27CF653296DF236BDB860 /* DeepFocusExitTests.swift in Sources */,
 				A05FDAD816F0E365876143B4 /* ConversationTests.swift in Sources */,
 				D39E52E833D53D732012C1F5 /* OfficeExtractorTests.swift in Sources */,
 				C9A8D1FDD8C3103C203A2895 /* LibraryTests.swift in Sources */,

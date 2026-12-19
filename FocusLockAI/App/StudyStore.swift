@@ -76,6 +76,8 @@ final class StudyStore {
 
     var showScratchpad = false
 
+    var deepFocusEnabled = false
+
     var session: StudySession?
 
     var summary: StudySession?
@@ -169,6 +171,7 @@ final class StudyStore {
         self.presentWorkspace = presentWorkspace ?? { store, context in
             try store.lock.start(
                 duration: store.session?.plannedSeconds ?? 0,
+                deepFocus: store.deepFocusEnabled,
                 content: {
                     LockedWorkspaceView(store: store)
                         .modelContext(context)
@@ -672,6 +675,7 @@ final class StudyStore {
         sessionContext = nil
         referenceSnapshot = nil
         showScratchpad = false
+        deepFocusEnabled = false
         checkpointSaveFailed = false
 
         summarySaved = false

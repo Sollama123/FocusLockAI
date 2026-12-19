@@ -72,6 +72,8 @@ struct SetupView: View {
 
                         providerSection
 
+                        deepFocusSection
+
                         startButton
 
                         historyFooter
@@ -671,6 +673,110 @@ struct SetupView: View {
         }
     }
 
+    private var deepFocusSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionCaption("Deep Focus")
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    Image(systemName: "lock.shield")
+                        .font(.system(size: 18))
+                        .foregroundStyle(
+                            store.deepFocusEnabled
+                                ? FL.accentLight
+                                : FL.secondaryText
+                        )
+                        .frame(width: 24)
+
+                    VStack(
+                        alignment: .leading,
+                        spacing: 3
+                    ) {
+                        Text("Hard-to-exit focus session")
+                            .font(.system(
+                                size: 14,
+                                weight: .medium
+                            ))
+
+                        Text(
+                            "Optional for this session. Off by default."
+                        )
+                        .font(.caption)
+                        .foregroundStyle(FL.secondaryText)
+                    }
+
+                    Spacer()
+
+                    Toggle(
+                        "Deep Focus",
+                        isOn: $store.deepFocusEnabled
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+
+                if store.deepFocusEnabled {
+                    Divider()
+
+                    VStack(
+                        alignment: .leading,
+                        spacing: 8
+                    ) {
+                        deepFocusDetail(
+                            "Wait out a 2½-minute cool-down before the exit steps appear.",
+                            systemImage: "timer"
+                        )
+
+                        deepFocusDetail(
+                            "Write a reflection of at least \(DeepFocusExitPolicy.minimumReflectionWords) words.",
+                            systemImage: "square.and.pencil"
+                        )
+
+                        deepFocusDetail(
+                            "Type a long passage exactly. Paste is blocked in both fields.",
+                            systemImage: "keyboard"
+                        )
+                    }
+
+                    Text(
+                        "Applies only to the next session. Emergency recovery ⌃⇧⌘L still ends a session immediately, and Force Quit or shutdown is never blocked."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(FL.muted)
+                    .fixedSize(
+                        horizontal: false,
+                        vertical: true
+                    )
+                }
+            }
+            .padding(16)
+            .frame(
+                maxWidth: .infinity,
+                alignment: .leading
+            )
+            .flSurface(radius: 12)
+        }
+    }
+
+    private func deepFocusDetail(
+        _ text: String,
+        systemImage: String
+    ) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: systemImage)
+                .foregroundStyle(FL.accentLight)
+                .frame(width: 18)
+
+            Text(text)
+                .font(.system(size: 13))
+                .foregroundStyle(FL.secondaryText)
+                .fixedSize(
+                    horizontal: false,
+                    vertical: true
+                )
+        }
+    }
+
     private var startButton: some View {
         VStack(spacing: 8) {
             Button {
@@ -687,11 +793,17 @@ struct SetupView: View {
                             .controlSize(.small)
                     } else {
                         Image(
-                            systemName: "lock.fill"
+                            systemName: store.deepFocusEnabled
+                                ? "lock.shield.fill"
+                                : "lock.fill"
                         )
                     }
 
-                    Text("Start Focus Session")
+                    Text(
+                        store.deepFocusEnabled
+                            ? "Start Deep Focus Session"
+                            : "Start Focus Session"
+                    )
                 }
             }
             .buttonStyle(PrimaryButtonStyle())
@@ -706,6 +818,19 @@ struct SetupView: View {
                 Text("Wait for imports to finish, or cancel them before starting.")
                     .font(.caption)
                     .foregroundStyle(FL.warning)
+            }
+
+            if store.deepFocusEnabled {
+                Text(
+                    "Deep Focus is on for this session: ending early takes a cool-down, a written reflection, and typing a passage exactly."
+                )
+                .font(.caption)
+                .foregroundStyle(FL.warning)
+                .multilineTextAlignment(.center)
+                .fixedSize(
+                    horizontal: false,
+                    vertical: true
+                )
             }
 
             Text(

@@ -50,6 +50,7 @@ final class WindowLockManager {
 
     private(set) var isActive = false
     private(set) var isIdle = false
+    private(set) var isDeepFocus = false
 
     private(set) var totalSeconds = 0
     private(set) var remainingSeconds = 0
@@ -142,6 +143,7 @@ final class WindowLockManager {
 
     func start<Content: View>(
         duration: Int,
+        deepFocus: Bool = false,
         @ViewBuilder content: () -> Content,
         onWorkspaceShortcut: ((WorkspaceShortcut) -> Bool)? = nil,
         onFinish: @escaping (Bool, Int) -> Void
@@ -204,6 +206,7 @@ final class WindowLockManager {
         remainingSeconds = duration
         isActive = true
         isIdle = false
+        isDeepFocus = deepFocus
         showEmergencyExit = false
 
         focusTimer = FocusTimer(
@@ -243,6 +246,7 @@ final class WindowLockManager {
         sessionToken = nil
         isActive = false
         isIdle = false
+        isDeepFocus = false
         showEmergencyExit = false
         completion = nil
         workspaceShortcutHandler = nil
@@ -612,6 +616,7 @@ final class WindowLockManager {
 
         isActive = false
         isIdle = false
+        isDeepFocus = false
         showEmergencyExit = false
 
         generation.invalidate()
