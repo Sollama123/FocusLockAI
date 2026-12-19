@@ -40,6 +40,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "999A9B91CFA85C4944A3ADD7"
+               BuildableName = "FocusLockAITests.xctest"
+               BlueprintName = "FocusLockAITests"
+               ReferencedContainer = "container:FocusLockAI.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

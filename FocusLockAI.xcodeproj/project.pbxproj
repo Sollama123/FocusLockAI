@@ -8,9 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		057F3EE1D009F67B14C870F7 /* StudyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFA172AF18D872B0B9E3CE6A /* StudyModels.swift */; };
+		0AC27F19335DF0BB9E67232C /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F04F85F2862FC9B5C7ED3C0 /* AppPreferences.swift */; };
 		181DAF01D5A3E5147E7C8202 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9382D36B0B1F96DE45BBAE94 /* KeychainHelper.swift */; };
 		21B6400FD88A08C3519E44F8 /* SessionSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B5B6CDD4288CC7D775E661C /* SessionSummaryView.swift */; };
 		499B9D1BD4071782BE13A98E /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83079F61C47D201791834946 /* AIService.swift */; };
+		5570729C8CC210E7CAE2B7EE /* StudySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7595E8F778CF95A579DA53 /* StudySupport.swift */; };
+		5A6957850AA79E2E8C96754D /* FocusTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1831ED87356501CDBA1FE36 /* FocusTimer.swift */; };
 		63D65DF52FEC44EAD05F5B30 /* TutorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DE59F83BCBC27951D3BE42B /* TutorView.swift */; };
 		65980235F96CBE3EF69A853C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 995F18901A76CCC5E7041AA9 /* Assets.xcassets */; };
 		725EDFCA1470EDAF0EA49812 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E0AB2500B06C4BF433AF75C /* DesignSystem.swift */; };
@@ -19,19 +22,41 @@
 		99032B70EE224F693DCBE04D /* StudyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A4FF9F2994F2EF36184976 /* StudyStore.swift */; };
 		B91135080A6B31250C073EF7 /* EmergencyExitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CFD36AB69D74300013FFD32 /* EmergencyExitView.swift */; };
 		CB616A90B632050046E6653D /* WindowLockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE625059298D36DDF09ED16 /* WindowLockManager.swift */; };
+		DE0F83DC0409C6A68E5643F5 /* AIStreamParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08B1383BE52C287D89C3BFF1 /* AIStreamParser.swift */; };
 		E7E8F7E537CFA895BFCE9E1E /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74829DADFA08F34D96A34AF0 /* SetupView.swift */; };
 		FCE53C4124010798DF591601 /* DocumentImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FDF8C16C37F72DC6DC8BD4C /* DocumentImporter.swift */; };
 		FD961AC4BCBA00A5D8C60022 /* LockedWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E16825EAB6FFECB541BE59F /* LockedWorkspaceView.swift */; };
+		28A09AD092FF4F1172893549 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7566302DD4915DBB60DFE9 /* TestSupport.swift */; };
+		7D9F3EAF0F10504DA8A8E0DF /* FocusTimerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B8001480112894A369801B0 /* FocusTimerTests.swift */; };
+		7C211DBB9F850C6DAF01E588 /* StudySupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F189E4C63C1759BBD03C75B2 /* StudySupportTests.swift */; };
+		001EDCAAC210F0C6166DB14C /* AITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B62FA007766875170EAA80 /* AITests.swift */; };
+		F077C87C8A0FB18D7626445E /* PreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56A63375E841D50518DD66FD /* PreferencesTests.swift */; };
+		0398E57FA8CF3F3892AAB49A /* DocumentImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C8F3B89F677C3B5CDE831CE /* DocumentImporterTests.swift */; };
+		87AC4D93447C73E845255D18 /* StudyStoreStartupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF42D4C36BD8CE43A322447 /* StudyStoreStartupTests.swift */; };
+		19184BD8C633EB4B0B698C33 /* StudyStoreTutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A02CDB450414815530068BF /* StudyStoreTutorTests.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		910C53CBF924CD5CD12198DE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EBAD0FCA7ED4678B0EBCE038 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F8D57CC8E3F31D4101DEF523;
+			remoteInfo = FocusLockAI;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		08B1383BE52C287D89C3BFF1 /* AIStreamParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStreamParser.swift; sourceTree = "<group>"; };
 		0DE59F83BCBC27951D3BE42B /* TutorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorView.swift; sourceTree = "<group>"; };
 		1E16825EAB6FFECB541BE59F /* LockedWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockedWorkspaceView.swift; sourceTree = "<group>"; };
+		3F04F85F2862FC9B5C7ED3C0 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
 		2D72002147AA7CC4F57ECD26 /* FocusLockAI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusLockAI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		56F2A549BB9F1EC2F2C69859 /* FocusLockAIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLockAIApp.swift; sourceTree = "<group>"; };
 		5FDF8C16C37F72DC6DC8BD4C /* DocumentImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentImporter.swift; sourceTree = "<group>"; };
 		6CFD36AB69D74300013FFD32 /* EmergencyExitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmergencyExitView.swift; sourceTree = "<group>"; };
 		74829DADFA08F34D96A34AF0 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		7B7595E8F778CF95A579DA53 /* StudySupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudySupport.swift; sourceTree = "<group>"; };
 		83079F61C47D201791834946 /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
 		8EE625059298D36DDF09ED16 /* WindowLockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowLockManager.swift; sourceTree = "<group>"; };
 		9382D36B0B1F96DE45BBAE94 /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
@@ -40,14 +65,35 @@
 		9B5B6CDD4288CC7D775E661C /* SessionSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSummaryView.swift; sourceTree = "<group>"; };
 		9E0AB2500B06C4BF433AF75C /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		B3A4FF9F2994F2EF36184976 /* StudyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStore.swift; sourceTree = "<group>"; };
+		D1831ED87356501CDBA1FE36 /* FocusTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimer.swift; sourceTree = "<group>"; };
 		EFA172AF18D872B0B9E3CE6A /* StudyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyModels.swift; sourceTree = "<group>"; };
+		BBA5161E70FD9DB073D407C5 /* FocusLockAITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FocusLockAITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9D7566302DD4915DBB60DFE9 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
+		5B8001480112894A369801B0 /* FocusTimerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerTests.swift; sourceTree = "<group>"; };
+		F189E4C63C1759BBD03C75B2 /* StudySupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudySupportTests.swift; sourceTree = "<group>"; };
+		B6B62FA007766875170EAA80 /* AITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITests.swift; sourceTree = "<group>"; };
+		56A63375E841D50518DD66FD /* PreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesTests.swift; sourceTree = "<group>"; };
+		6C8F3B89F677C3B5CDE831CE /* DocumentImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentImporterTests.swift; sourceTree = "<group>"; };
+		6EF42D4C36BD8CE43A322447 /* StudyStoreStartupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStoreStartupTests.swift; sourceTree = "<group>"; };
+		1A02CDB450414815530068BF /* StudyStoreTutorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStoreTutorTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		56EAC227FCDA255B9846198D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		17CEB881A90BE822351B91FC /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				2D72002147AA7CC4F57ECD26 /* FocusLockAI.app */,
+				BBA5161E70FD9DB073D407C5 /* FocusLockAITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -63,6 +109,7 @@
 		410C7EB771DC2853A16FF5E3 /* Focus */ = {
 			isa = PBXGroup;
 			children = (
+				D1831ED87356501CDBA1FE36 /* FocusTimer.swift */,
 				8EE625059298D36DDF09ED16 /* WindowLockManager.swift */,
 			);
 			path = Focus;
@@ -83,7 +130,9 @@
 				D53A7030EC84DF58CCA689B8 /* AI */,
 				410C7EB771DC2853A16FF5E3 /* Focus */,
 				2D06291D4D4A8A6EE318BD1D /* Ingestion */,
+				ECF5D3A658E2F9F77A408C6B /* Preferences */,
 				8A9AECC5C63E2A29B3D10DCD /* Security */,
+				F9625002B613035BCF4C0A09 /* Study */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -130,6 +179,7 @@
 			isa = PBXGroup;
 			children = (
 				8F6D91DB664999387E8FFFF7 /* FocusLockAI */,
+				86EEEEBE86245FFF8EE6033C /* FocusLockAITests */,
 				17CEB881A90BE822351B91FC /* Products */,
 			);
 			sourceTree = "<group>";
@@ -157,6 +207,7 @@
 			children = (
 				9658EB82776DADE34F8B2BED /* AIProvider.swift */,
 				83079F61C47D201791834946 /* AIService.swift */,
+				08B1383BE52C287D89C3BFF1 /* AIStreamParser.swift */,
 			);
 			path = AI;
 			sourceTree = "<group>";
@@ -168,6 +219,37 @@
 				B3A4FF9F2994F2EF36184976 /* StudyStore.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		ECF5D3A658E2F9F77A408C6B /* Preferences */ = {
+			isa = PBXGroup;
+			children = (
+				3F04F85F2862FC9B5C7ED3C0 /* AppPreferences.swift */,
+			);
+			path = Preferences;
+			sourceTree = "<group>";
+		};
+		F9625002B613035BCF4C0A09 /* Study */ = {
+			isa = PBXGroup;
+			children = (
+				7B7595E8F778CF95A579DA53 /* StudySupport.swift */,
+			);
+			path = Study;
+			sourceTree = "<group>";
+		};
+		86EEEEBE86245FFF8EE6033C /* FocusLockAITests */ = {
+			isa = PBXGroup;
+			children = (
+				9D7566302DD4915DBB60DFE9 /* TestSupport.swift */,
+				5B8001480112894A369801B0 /* FocusTimerTests.swift */,
+				F189E4C63C1759BBD03C75B2 /* StudySupportTests.swift */,
+				B6B62FA007766875170EAA80 /* AITests.swift */,
+				56A63375E841D50518DD66FD /* PreferencesTests.swift */,
+				6C8F3B89F677C3B5CDE831CE /* DocumentImporterTests.swift */,
+				6EF42D4C36BD8CE43A322447 /* StudyStoreStartupTests.swift */,
+				1A02CDB450414815530068BF /* StudyStoreTutorTests.swift */,
+			);
+			path = FocusLockAITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -191,6 +273,26 @@
 			productReference = 2D72002147AA7CC4F57ECD26 /* FocusLockAI.app */;
 			productType = "com.apple.product-type.application";
 		};
+		999A9B91CFA85C4944A3ADD7 /* FocusLockAITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 43A8633B64C91952D4A21E77 /* Build configuration list for PBXNativeTarget "FocusLockAITests" */;
+			buildPhases = (
+				45D79F80F2AB0874A3DCF08F /* Sources */,
+				56EAC227FCDA255B9846198D /* Frameworks */,
+				17046E25F578F487A949ABBB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D034CC18A31786B484BB1377 /* PBXTargetDependency */,
+			);
+			name = FocusLockAITests;
+			packageProductDependencies = (
+			);
+			productName = FocusLockAITests;
+			productReference = BBA5161E70FD9DB073D407C5 /* FocusLockAITests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -202,6 +304,10 @@
 				TargetAttributes = {
 					F8D57CC8E3F31D4101DEF523 = {
 						ProvisioningStyle = Automatic;
+					};
+					999A9B91CFA85C4944A3ADD7 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = F8D57CC8E3F31D4101DEF523;
 					};
 				};
 			};
@@ -219,6 +325,7 @@
 			projectRoot = "";
 			targets = (
 				F8D57CC8E3F31D4101DEF523 /* FocusLockAI */,
+				999A9B91CFA85C4944A3ADD7 /* FocusLockAITests */,
 			);
 		};
 /* End PBXProject section */
@@ -232,6 +339,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		17046E25F578F487A949ABBB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -239,24 +353,51 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DE0F83DC0409C6A68E5643F5 /* AIStreamParser.swift in Sources */,
 				8648FA5A5939AAF75C1447BC /* AIProvider.swift in Sources */,
 				499B9D1BD4071782BE13A98E /* AIService.swift in Sources */,
+				0AC27F19335DF0BB9E67232C /* AppPreferences.swift in Sources */,
 				725EDFCA1470EDAF0EA49812 /* DesignSystem.swift in Sources */,
 				FCE53C4124010798DF591601 /* DocumentImporter.swift in Sources */,
 				B91135080A6B31250C073EF7 /* EmergencyExitView.swift in Sources */,
 				856FB8EC29A694095C655E4A /* FocusLockAIApp.swift in Sources */,
+				5A6957850AA79E2E8C96754D /* FocusTimer.swift in Sources */,
 				181DAF01D5A3E5147E7C8202 /* KeychainHelper.swift in Sources */,
 				FD961AC4BCBA00A5D8C60022 /* LockedWorkspaceView.swift in Sources */,
 				21B6400FD88A08C3519E44F8 /* SessionSummaryView.swift in Sources */,
 				E7E8F7E537CFA895BFCE9E1E /* SetupView.swift in Sources */,
 				057F3EE1D009F67B14C870F7 /* StudyModels.swift in Sources */,
 				99032B70EE224F693DCBE04D /* StudyStore.swift in Sources */,
+				5570729C8CC210E7CAE2B7EE /* StudySupport.swift in Sources */,
 				63D65DF52FEC44EAD05F5B30 /* TutorView.swift in Sources */,
 				CB616A90B632050046E6653D /* WindowLockManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		45D79F80F2AB0874A3DCF08F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				28A09AD092FF4F1172893549 /* TestSupport.swift in Sources */,
+				7D9F3EAF0F10504DA8A8E0DF /* FocusTimerTests.swift in Sources */,
+				7C211DBB9F850C6DAF01E588 /* StudySupportTests.swift in Sources */,
+				001EDCAAC210F0C6166DB14C /* AITests.swift in Sources */,
+				F077C87C8A0FB18D7626445E /* PreferencesTests.swift in Sources */,
+				0398E57FA8CF3F3892AAB49A /* DocumentImporterTests.swift in Sources */,
+				87AC4D93447C73E845255D18 /* StudyStoreStartupTests.swift in Sources */,
+				19184BD8C633EB4B0B698C33 /* StudyStoreTutorTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D034CC18A31786B484BB1377 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F8D57CC8E3F31D4101DEF523 /* FocusLockAI */;
+			targetProxy = 910C53CBF924CD5CD12198DE /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		341727F2F97C89DCB4A613C6 /* Debug */ = {
@@ -434,6 +575,52 @@
 			};
 			name = Debug;
 		};
+		E742A2F27652B465235CE3C2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focuslock.FocusLockAITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FocusLockAI.app/Contents/MacOS/FocusLockAI";
+			};
+			name = Debug;
+		};
+		319AE7234CEC48F17112B8D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focuslock.FocusLockAITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FocusLockAI.app/Contents/MacOS/FocusLockAI";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -451,6 +638,15 @@
 			buildConfigurations = (
 				EBCD7C18126FB2784E8553AB /* Debug */,
 				B44DB856D31EB27AEF7A1543 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		43A8633B64C91952D4A21E77 /* Build configuration list for PBXNativeTarget "FocusLockAITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E742A2F27652B465235CE3C2 /* Debug */,
+				319AE7234CEC48F17112B8D8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
