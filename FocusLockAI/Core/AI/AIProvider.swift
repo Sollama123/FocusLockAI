@@ -177,7 +177,7 @@ enum TutorMode: String, CaseIterable, Identifiable {
     }
 }
 
-struct StudyQuestion: Codable, Identifiable {
+struct StudyQuestion: Codable, Identifiable, Equatable {
     var id: String {
         question
     }
@@ -187,4 +187,156 @@ struct StudyQuestion: Codable, Identifiable {
     let correctIndex: Int
     let explanation: String
     let concept: String
+}
+
+extension AIProvider {
+    static let maximumModelIdentifierLength = 200
+
+    static func normalizedModelIdentifier(
+        _ raw: String
+    ) -> String {
+        raw.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+    }
+
+    /// Shared validation used by Setup, Settings, session startup, and requests.
+    static func modelIdentifierError(
+        _ raw: String,
+        for provider: AIProvider
+    ) -> String? {
+        let model = normalizedModelIdentifier(raw)
+
+        guard !model.isEmpty else {
+            return "Enter a non-empty model identifier."
+        }
+
+        guard model.count <= maximumModelIdentifierLength else {
+            return "The model identifier is too long."
+        }
+
+        if model.unicodeScalars.contains(where: {
+            CharacterSet.controlCharacters.contains($0)
+        }) {
+            return "The model identifier contains unsupported characters."
+        }
+
+        if model.contains("..") {
+            return "The model identifier cannot contain '..'."
+        }
+
+        switch provider {
+        case .ollama:
+            if model.contains("//") || model.hasSuffix("/") {
+                return "Enter a valid Ollama model name, such as llama3.2 or library/llava."
+            }
+
+            let allowed = #"^[A-Za-z0-9][A-Za-z0-9._:/\-]*$"#
+
+            guard model.range(
+                of: allowed,
+                options: .regularExpression
+            ) != nil else {
+                return "Ollama model names may contain letters, numbers, '.', '_', ':', '-', and '/'."
+            }
+
+        case .openAI, .anthropic:
+            let allowed = #"^[A-Za-z0-9][A-Za-z0-9._:\-]*$"#
+
+            guard model.range(
+                of: allowed,
+                options: .regularExpression
+            ) != nil else {
+                return "The model identifier contains unsupported characters."
+            }
+
+        case .gemini:
+            if model.contains("/") {
+                return "Enter the bare Gemini model ID without a 'models/' prefix or path."
+            }
+
+            let allowed = #"^[A-Za-z0-9][A-Za-z0-9._:\-]*$"#
+
+            guard model.range(
+                of: allowed,
+                options: .regularExpression
+            ) != nil else {
+                return "The model identifier contains unsupported characters."
+            }
+        }
+
+        return nil
+    }
+
+    func modelIdentifierError(
+        _ raw: String
+    ) -> String? {
+        Self.modelIdentifierError(raw, for: self)
+    }
+
+    static func validatedModelIdentifier(
+        _ raw: String,
+        for provider: AIProvider
+    ) throws -> String {
+        guard
+            modelIdentifierError(raw, for: provider) == nil
+        else {
+            throw AIError.invalidModel
+        }
+
+        return normalizedModelIdentifier(raw)
+    }
+
+    func streamEndpoint(
+        forModel raw: String
+    ) throws -> URL {
+        let model = try Self.validatedModelIdentifier(
+            raw,
+            for: self
+        )
+
+        switch self {
+        case .openAI:
+            guard let url = URL(
+                string: "https://api.openai.com/v1/chat/completions"
+            ) else {
+                throw AIError.invalidResponse
+            }
+
+            return url
+
+        case .anthropic:
+            guard let url = URL(
+                string: "https://api.anthropic.com/v1/messages"
+            ) else {
+                throw AIError.invalidResponse
+            }
+
+            return url
+
+        case .gemini:
+            var components = URLComponents()
+            components.scheme = "https"
+            components.host = "generativelanguage.googleapis.com"
+            components.path = "/v1beta/models/\(model):streamGenerateContent"
+            components.queryItems = [
+                URLQueryItem(name: "alt", value: "sse")
+            ]
+
+            guard let url = components.url else {
+                throw AIError.invalidModel
+            }
+
+            return url
+
+        case .ollama:
+            guard let url = URL(
+                string: "http://localhost:11434/api/chat"
+            ) else {
+                throw AIError.invalidResponse
+            }
+
+            return url
+        }
+    }
 }

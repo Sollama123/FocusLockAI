@@ -15,17 +15,66 @@ protocol AIService {
     ) -> AsyncThrowingStream<String, Error>
 }
 
-enum AIError: LocalizedError {
+enum AIError: LocalizedError, Equatable {
     case missingKey
+    case invalidCredentials
+    case insufficientCredits
+    case rateLimited
+    case modelUnavailable
+    case unsupportedImage
+    case contextTooLarge
+    case networkUnavailable
+    case localOllamaUnavailable
+    case timedOut
+    case interruptedResponse
+    case truncatedResponse
+    case contentBlocked
     case invalidResponse
     case invalidModel
     case emptyResponse
-    case server(Int, String)
+    case requestFailed
+    case server(Int)
 
     var errorDescription: String? {
         switch self {
         case .missingKey:
             return "Add an API key in FocusLock settings."
+
+        case .invalidCredentials:
+            return "The AI provider rejected the API key. Check the saved key in Settings."
+
+        case .insufficientCredits:
+            return "The AI provider account has insufficient credits or quota."
+
+        case .rateLimited:
+            return "The AI provider is rate-limiting requests. Wait a moment and try again."
+
+        case .modelUnavailable:
+            return "The selected model is unavailable. Check the model identifier in Settings."
+
+        case .unsupportedImage:
+            return "The selected model or provider did not accept the image. Try a vision-capable model."
+
+        case .contextTooLarge:
+            return "The request was too large for the selected model. Shorten your materials or prompt."
+
+        case .networkUnavailable:
+            return "The network is unavailable. Check your connection and try again."
+
+        case .localOllamaUnavailable:
+            return "Could not connect to Ollama at http://localhost:11434. Start Ollama and check the configured model."
+
+        case .timedOut:
+            return "The AI request timed out. Try again with less material or a shorter prompt."
+
+        case .interruptedResponse:
+            return "The AI response was interrupted before it finished. Please try again."
+
+        case .truncatedResponse:
+            return "The AI response stopped before it was complete. Try again or shorten the request."
+
+        case .contentBlocked:
+            return "The AI provider blocked this response for safety reasons."
 
         case .invalidResponse:
             return "The AI provider returned an invalid response."
@@ -36,9 +85,293 @@ enum AIError: LocalizedError {
         case .emptyResponse:
             return "The provider returned no text."
 
-        case .server(let status, let message):
-            return "AI request failed (\(status)): \(message)"
+        case .requestFailed:
+            return "The AI request failed. Check your connection and provider settings, then try again."
+
+        case .server(let status):
+            return "The AI provider returned an error (HTTP \(status)). Try again later or check your settings."
         }
+    }
+}
+
+enum AIErrorMapper {
+    static func mapHTTP(
+        status: Int,
+        body: String,
+        provider: AIProvider
+    ) -> AIError {
+        let lower = body.lowercased()
+
+        if status == 401 || status == 403 {
+            return .invalidCredentials
+        }
+
+        if status == 402 {
+            return .insufficientCredits
+        }
+
+        if status == 413 {
+            return .contextTooLarge
+        }
+
+        if status == 404 {
+            return .modelUnavailable
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "insufficient_quota",
+                "insufficient quota",
+                "insufficient credits",
+                "credit balance",
+                "billing",
+                "payment required"
+            ]
+        ) {
+            return .insufficientCredits
+        }
+
+        if status == 429 {
+            return .rateLimited
+        }
+
+        if status == 408 {
+            return .timedOut
+        }
+
+        if status == 400 || status == 422 {
+            if contains(
+                lower,
+                anyOf: [
+                    "context length",
+                    "context window",
+                    "too many tokens",
+                    "maximum context",
+                    "request too large",
+                    "token limit"
+                ]
+            ) {
+                return .contextTooLarge
+            }
+
+            if contains(
+                lower,
+                anyOf: [
+                    "image",
+                    "vision",
+                    "multimodal"
+                ]
+            ) {
+                return .unsupportedImage
+            }
+
+            if contains(
+                lower,
+                anyOf: [
+                    "model",
+                    "does not exist",
+                    "not found"
+                ]
+            ) {
+                return .modelUnavailable
+            }
+
+            if contains(
+                lower,
+                anyOf: [
+                    "content policy",
+                    "content filter",
+                    "safety"
+                ]
+            ) {
+                return .contentBlocked
+            }
+
+            return .server(status)
+        }
+
+        if (500..<600).contains(status) {
+            return .server(status)
+        }
+
+        return .server(status)
+    }
+
+    static func mapProviderMessage(
+        _ message: String,
+        provider: AIProvider
+    ) -> AIError {
+        let lower = message.lowercased()
+
+        guard !lower.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty else {
+            return .requestFailed
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "context length",
+                "context window",
+                "too many tokens",
+                "maximum context",
+                "request too large",
+                "input is too long"
+            ]
+        ) {
+            return .contextTooLarge
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "unsupported image",
+                "image input",
+                "image format",
+                "vision",
+                "multimodal",
+                "does not support images"
+            ]
+        ) {
+            return .unsupportedImage
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "insufficient_quota",
+                "insufficient quota",
+                "credit balance",
+                "billing",
+                "payment required",
+                "insufficient credits"
+            ]
+        ) {
+            return .insufficientCredits
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "api key",
+                "invalid_api_key",
+                "invalid x-api-key",
+                "unauthorized",
+                "authentication"
+            ]
+        ) {
+            return .invalidCredentials
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "rate limit",
+                "rate_limit",
+                "too many requests",
+                "resource_exhausted",
+                "quota exceeded"
+            ]
+        ) {
+            return .rateLimited
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "content policy",
+                "content filter",
+                "safety",
+                "blocked"
+            ]
+        ) {
+            return .contentBlocked
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "model not found",
+                "model_not_found",
+                "does not exist",
+                "unknown model",
+                "invalid model",
+                "model is unavailable",
+                "model unavailable"
+            ]
+        ) {
+            return .modelUnavailable
+        }
+
+        if provider == .ollama,
+           contains(
+            lower,
+            anyOf: [
+                "could not connect",
+                "connection refused",
+                "failed to connect"
+            ]
+           ) {
+            return .localOllamaUnavailable
+        }
+
+        if contains(
+            lower,
+            anyOf: [
+                "connection refused",
+                "could not connect"
+            ]
+        ) {
+            return .networkUnavailable
+        }
+
+        return .requestFailed
+    }
+
+    static func mapTransport(
+        _ error: URLError,
+        provider: AIProvider
+    ) -> AIError {
+        switch error.code {
+        case .cancelled:
+            return .interruptedResponse
+
+        case .timedOut:
+            return .timedOut
+
+        case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
+            return provider == .ollama
+                ? .localOllamaUnavailable
+                : .networkUnavailable
+
+        case .networkConnectionLost, .notConnectedToInternet,
+             .dataNotAllowed, .internationalRoamingOff:
+            return .networkUnavailable
+
+        default:
+            return provider == .ollama
+                ? .localOllamaUnavailable
+                : .networkUnavailable
+        }
+    }
+
+    static func mapUnknown(
+        _ error: Error
+    ) -> AIError {
+        if let error = error as? AIError {
+            return error
+        }
+
+        return .requestFailed
+    }
+
+    private static func contains(
+        _ text: String,
+        anyOf needles: [String]
+    ) -> Bool {
+        needles.contains { text.contains($0) }
     }
 }
 
@@ -76,117 +409,87 @@ final class StreamingAIService: AIService {
         _ input: AIRequest
     ) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
-
             let task = Task {
                 do {
-                    let request = try await self.makeRequest(
-                        input
+                    let request = try await self.makeRequest(input)
+
+                    try Task.checkCancellation()
+
+                    let (bytes, response) = try await self.session.bytes(
+                        for: request
                     )
 
-                    let (bytes, response) =
-                        try await self.session.bytes(
-                            for: request
-                        )
-
-                    guard
-                        let http = response as? HTTPURLResponse
-                    else {
+                    guard let http = response as? HTTPURLResponse else {
                         throw AIError.invalidResponse
                     }
 
-                    guard (200..<300).contains(http.statusCode)
-                    else {
-                        var message = ""
+                    guard (200..<300).contains(http.statusCode) else {
+                        var body = ""
 
-                        for try await line in bytes.lines {
-                            message += line
+                        do {
+                            for try await line in bytes.lines {
+                                try Task.checkCancellation()
 
-                            if message.count >= 1_000 {
-                                break
+                                body += line
+                                body += "\n"
+
+                                if body.utf8.count >= 16_384 {
+                                    break
+                                }
                             }
+                        } catch is CancellationError {
+                            throw CancellationError()
+                        } catch {
+                            // The status code still classifies the failure.
                         }
 
-                        throw AIError.server(
-                            http.statusCode,
-                            String(message.prefix(1_000))
+                        throw AIErrorMapper.mapHTTP(
+                            status: http.statusCode,
+                            body: body,
+                            provider: input.provider
                         )
                     }
 
-                    var receivedText = false
+                    var parser = AIStreamParser(
+                        provider: input.provider
+                    )
 
                     for try await line in bytes.lines {
                         try Task.checkCancellation()
 
-                        let payload: String
-
-                        if input.provider == .ollama {
-                            payload = line
-                        } else {
-                            guard line.hasPrefix("data:")
-                            else {
-                                continue
-                            }
-
-                            payload = String(line.dropFirst(5))
-                                .trimmingCharacters(
-                                    in: .whitespaces
-                                )
-                        }
-
-                        if payload == "[DONE]" {
-                            break
-                        }
-
-                        guard
-                            let data = payload.data(
-                                using: .utf8
-                            ),
-
-                            let object =
-                                try? JSONSerialization.jsonObject(
-                                    with: data
-                                ) as? [String: Any]
-                        else {
-                            continue
-                        }
-
-                        if let error =
-                            object["error"] as? [String: Any] {
-                            throw AIError.server(
-                                http.statusCode,
-                                error["message"] as? String
-                                    ?? "Streaming error."
-                            )
-                        }
-
-                        if let error =
-                            object["error"] as? String {
-                            throw AIError.server(
-                                http.statusCode,
-                                error
-                            )
-                        }
-
-                        let fragment = self.extractText(
-                            from: object,
-                            provider: input.provider
+                        let fragments = try parser.consume(
+                            line + "\n"
                         )
 
-                        if !fragment.isEmpty {
-                            receivedText = true
+                        for fragment in fragments {
                             continuation.yield(fragment)
                         }
                     }
 
-                    if !receivedText {
-                        throw AIError.emptyResponse
-                    }
+                    try Task.checkCancellation()
+                    try parser.finish()
 
                     continuation.finish()
 
+                } catch is CancellationError {
+                    continuation.finish(
+                        throwing: CancellationError()
+                    )
+
+                } catch let error as AIError {
+                    continuation.finish(throwing: error)
+
+                } catch let error as URLError {
+                    continuation.finish(
+                        throwing: AIErrorMapper.mapTransport(
+                            error,
+                            provider: input.provider
+                        )
+                    )
+
                 } catch {
                     continuation.finish(
-                        throwing: error
+                        throwing: AIErrorMapper.mapUnknown(error)
                     )
                 }
             }
@@ -200,20 +503,10 @@ final class StreamingAIService: AIService {
     private func makeRequest(
         _ input: AIRequest
     ) async throws -> URLRequest {
-
-        let model = input.model.trimmingCharacters(
-            in: .whitespacesAndNewlines
+        let model = try AIProvider.validatedModelIdentifier(
+            input.model,
+            for: input.provider
         )
-
-        guard
-            !model.isEmpty,
-            model.range(
-                of: #"^[a-zA-Z0-9._:\-]+$"#,
-                options: .regularExpression
-            ) != nil
-        else {
-            throw AIError.invalidModel
-        }
 
         var key = ""
 
@@ -248,18 +541,15 @@ final class StreamingAIService: AIService {
         """
 
         let base64 = input.imageJPEG?.base64EncodedString()
+        let endpoint = try input.provider.streamEndpoint(
+            forModel: model
+        )
 
-        var endpoint: URL
         var headers: [String: String] = [:]
         var body: [String: Any] = [:]
 
         switch input.provider {
-
         case .openAI:
-            endpoint = URL(
-                string: "https://api.openai.com/v1/chat/completions"
-            )!
-
             headers["Authorization"] = "Bearer \(key)"
 
             var content: [[String: Any]] = [
@@ -273,8 +563,7 @@ final class StreamingAIService: AIService {
                 content.append([
                     "type": "image_url",
                     "image_url": [
-                        "url":
-                            "data:image/jpeg;base64,\(base64)"
+                        "url": "data:image/jpeg;base64,\(base64)"
                     ]
                 ])
             }
@@ -297,10 +586,6 @@ final class StreamingAIService: AIService {
             ]
 
         case .anthropic:
-            endpoint = URL(
-                string: "https://api.anthropic.com/v1/messages"
-            )!
-
             headers["x-api-key"] = key
             headers["anthropic-version"] = "2023-06-01"
 
@@ -338,16 +623,6 @@ final class StreamingAIService: AIService {
             ]
 
         case .gemini:
-            let url = """
-            https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse
-            """
-
-            guard let geminiURL = URL(string: url) else {
-                throw AIError.invalidModel
-            }
-
-            endpoint = geminiURL
-
             headers["x-goog-api-key"] = key
 
             var parts: [[String: Any]] = [
@@ -380,10 +655,6 @@ final class StreamingAIService: AIService {
             ]
 
         case .ollama:
-            endpoint = URL(
-                string: "http://localhost:11434/api/chat"
-            )!
-
             var userMessage: [String: Any] = [
                 "role": "user",
                 "content": userText
@@ -428,53 +699,5 @@ final class StreamingAIService: AIService {
         )
 
         return request
-    }
-
-    private func extractText(
-        from object: [String: Any],
-        provider: AIProvider
-    ) -> String {
-        switch provider {
-
-        case .openAI:
-            let choices =
-                object["choices"] as? [[String: Any]]
-
-            let delta =
-                choices?.first?["delta"]
-                    as? [String: Any]
-
-            return delta?["content"] as? String ?? ""
-
-        case .anthropic:
-            let delta =
-                object["delta"] as? [String: Any]
-
-            return delta?["text"] as? String ?? ""
-
-        case .gemini:
-            let candidates =
-                object["candidates"]
-                    as? [[String: Any]]
-
-            let content =
-                candidates?.first?["content"]
-                    as? [String: Any]
-
-            let parts =
-                content?["parts"] as? [[String: Any]]
-
-            return parts?
-                .compactMap {
-                    $0["text"] as? String
-                }
-                .joined() ?? ""
-
-        case .ollama:
-            let message =
-                object["message"] as? [String: Any]
-
-            return message?["content"] as? String ?? ""
-        }
     }
 }

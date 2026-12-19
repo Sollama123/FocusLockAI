@@ -14,6 +14,7 @@ enum ImportFailure: LocalizedError {
     case unsupported
     case unreadable
     case emptyPDF
+    case passwordProtected
     case tooLarge
     case invalidImage
 
@@ -31,6 +32,12 @@ enum ImportFailure: LocalizedError {
             Scanned documents require OCR.
             """
 
+        case .passwordProtected:
+            return """
+            This PDF is password-protected. Unlock it and export \
+            a copy without a password, then import it again.
+            """
+
         case .tooLarge:
             return "The file exceeds the 30 MB import limit."
 
@@ -41,6 +48,9 @@ enum ImportFailure: LocalizedError {
 }
 
 enum DocumentImporter {
+    static let maximumFileBytes = 30 * 1_024 * 1_024
+    static let maximumImageDimension = 2_048
+
     static var documentTypes: [UTType] {
         [
             .pdf,
@@ -60,6 +70,12 @@ enum DocumentImporter {
         ]
     }
 
+    private static func checkCancellation() throws {
+        if Task.isCancelled {
+            throw CancellationError()
+        }
+    }
+
     private static func validateSize(
         _ url: URL
     ) throws {
@@ -68,14 +84,83 @@ enum DocumentImporter {
         )
 
         if let size = values.fileSize,
-           size > 30 * 1_024 * 1_024 {
+           size > maximumFileBytes {
             throw ImportFailure.tooLarge
         }
     }
 
+    // MARK: - Async, cancellable entry points
+
+    static func importDocument(
+        from url: URL
+    ) async throws -> ImportedDocument {
+        try checkCancellation()
+
+        let task = Task.detached(priority: .userInitiated) {
+            try document(from: url)
+        }
+
+        return try await withTaskCancellationHandler(
+            operation: {
+                let result = try await task.value
+                try checkCancellation()
+                return result
+            },
+            onCancel: {
+                task.cancel()
+            }
+        )
+    }
+
+    static func importImage(
+        from url: URL
+    ) async throws -> Data {
+        try checkCancellation()
+
+        let task = Task.detached(priority: .userInitiated) {
+            try image(from: url)
+        }
+
+        return try await withTaskCancellationHandler(
+            operation: {
+                let result = try await task.value
+                try checkCancellation()
+                return result
+            },
+            onCancel: {
+                task.cancel()
+            }
+        )
+    }
+
+    static func normalizedImage(
+        from data: Data
+    ) async throws -> Data {
+        try checkCancellation()
+
+        let task = Task.detached(priority: .userInitiated) {
+            try normalizedJPEG(from: data)
+        }
+
+        return try await withTaskCancellationHandler(
+            operation: {
+                let result = try await task.value
+                try checkCancellation()
+                return result
+            },
+            onCancel: {
+                task.cancel()
+            }
+        )
+    }
+
+    // MARK: - Synchronous readers (run off the main actor by callers)
+
     static func document(
         from url: URL
     ) throws -> ImportedDocument {
+        try checkCancellation()
+
         let accessing =
             url.startAccessingSecurityScopedResource()
 
@@ -93,13 +178,21 @@ enum DocumentImporter {
 
         switch ext {
         case "pdf":
+            try checkCancellation()
+
             guard let pdf = PDFDocument(url: url) else {
                 throw ImportFailure.unreadable
+            }
+
+            if pdf.isLocked {
+                throw ImportFailure.passwordProtected
             }
 
             var pages: [String] = []
 
             for index in 0..<pdf.pageCount {
+                try checkCancellation()
+
                 guard
                     let page = pdf.page(at: index),
                     let content = page.string?
@@ -123,6 +216,8 @@ enum DocumentImporter {
             text = pages.joined(separator: "\n\n")
 
         case "txt", "md", "markdown":
+            try checkCancellation()
+
             text = try String(
                 contentsOf: url,
                 encoding: .utf8
@@ -131,6 +226,8 @@ enum DocumentImporter {
         default:
             throw ImportFailure.unsupported
         }
+
+        try checkCancellation()
 
         guard
             !text.trimmingCharacters(
@@ -149,6 +246,8 @@ enum DocumentImporter {
     static func image(
         from url: URL
     ) throws -> Data {
+        try checkCancellation()
+
         let accessing =
             url.startAccessingSecurityScopedResource()
 
@@ -159,6 +258,7 @@ enum DocumentImporter {
         }
 
         try validateSize(url)
+        try checkCancellation()
 
         let data = try Data(contentsOf: url)
 
@@ -168,6 +268,8 @@ enum DocumentImporter {
     static func normalizedJPEG(
         from data: Data
     ) throws -> Data {
+        try checkCancellation()
+
         guard
             let source = CGImageSourceCreateWithData(
                 data as CFData,
@@ -185,11 +287,13 @@ enum DocumentImporter {
                 true,
 
             kCGImageSourceThumbnailMaxPixelSize:
-                2_048,
+                maximumImageDimension,
 
             kCGImageSourceShouldCacheImmediately:
                 true
         ]
+
+        try checkCancellation()
 
         guard
             let image =
@@ -201,6 +305,8 @@ enum DocumentImporter {
         else {
             throw ImportFailure.invalidImage
         }
+
+        try checkCancellation()
 
         let bitmap = NSBitmapImageRep(
             cgImage: image
@@ -217,25 +323,37 @@ enum DocumentImporter {
             throw ImportFailure.invalidImage
         }
 
+        try checkCancellation()
+
         return jpeg
     }
 
     @MainActor
-    static func clipboardImage() throws -> Data {
+    static func clipboardImageData() throws -> Data {
         let pasteboard = NSPasteboard.general
+
+        if let png = pasteboard.data(forType: .png) {
+            return png
+        }
+
+        if let tiff = pasteboard.data(forType: .tiff) {
+            return tiff
+        }
 
         guard
             let image = NSImage(
                 pasteboard: pasteboard
             ),
-
             let data = image.tiffRepresentation
         else {
             throw ImportFailure.invalidImage
         }
 
-        return try normalizedJPEG(
-            from: data
-        )
+        return data
+    }
+
+    @MainActor
+    static func clipboardImage() throws -> Data {
+        try normalizedJPEG(from: clipboardImageData())
     }
 }

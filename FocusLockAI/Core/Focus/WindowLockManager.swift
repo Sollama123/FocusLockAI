@@ -4,6 +4,36 @@ import Observation
 import CoreGraphics
 import IOKit.pwr_mgt
 
+enum WindowLockError: LocalizedError, Equatable {
+    case alreadyActive
+    case invalidDuration
+    case noUsableDisplay
+    case noUsableWindow
+
+    var errorDescription: String? {
+        switch self {
+        case .alreadyActive:
+            return "A focus session is already active."
+
+        case .invalidDuration:
+            return "Choose a session length between 1 and 240 minutes."
+
+        case .noUsableDisplay:
+            return "No usable display is available. Reconnect or wake a display and try again."
+
+        case .noUsableWindow:
+            return "The FocusLock window is not available. Reopen FocusLock and try again."
+        }
+    }
+}
+
+enum WorkspaceShortcut {
+    case selectMode(TutorMode)
+    case toggleScratchpad
+    case pasteImage
+    case explainSelection
+}
+
 private final class FocusWindow: NSWindow {
     override var canBecomeKey: Bool {
         true
@@ -30,7 +60,7 @@ final class WindowLockManager {
     private var focusWindow: NSWindow?
 
     @ObservationIgnored
-    private weak var originalWindow: NSWindow?
+    private var originalWindow: NSWindow?
 
     @ObservationIgnored
     private var curtains: [NSWindow] = []
@@ -38,6 +68,9 @@ final class WindowLockManager {
     @ObservationIgnored
     private var originalOptions:
         NSApplication.PresentationOptions = []
+
+    @ObservationIgnored
+    private var didApplyPresentationOptions = false
 
     @ObservationIgnored
     private var timer: Timer?
@@ -52,32 +85,43 @@ final class WindowLockManager {
     private var assertionID: IOPMAssertionID = 0
 
     @ObservationIgnored
-    private var lastTick: TimeInterval = 0
+    private var focusTimer: FocusTimer?
 
     @ObservationIgnored
-    private var accumulatedSeconds: Double = 0
+    private var generation = FocusSessionGeneration()
+
+    @ObservationIgnored
+    private var sessionToken: UInt64?
 
     @ObservationIgnored
     private var completion: ((Bool, Int) -> Void)?
 
     @ObservationIgnored
-    private var sessionStart: Date?
+    private var workspaceShortcutHandler:
+        ((WorkspaceShortcut) -> Bool)?
 
     var progress: Double {
-        guard totalSeconds > 0 else {
+        guard let focusTimer else {
             return 0
         }
 
-        return 1 - Double(remainingSeconds)
-            / Double(totalSeconds)
+        return focusTimer.progress
+    }
+
+    var focusedSeconds: Int {
+        guard let focusTimer else {
+            return 0
+        }
+
+        return min(
+            focusTimer.totalSeconds,
+            max(0, Int(focusTimer.focusedSeconds))
+        )
     }
 
     var formattedTime: String {
         let hours = remainingSeconds / 3_600
-
-        let minutes =
-            (remainingSeconds % 3_600) / 60
-
+        let minutes = (remainingSeconds % 3_600) / 60
         let seconds = remainingSeconds % 60
 
         if hours > 0 {
@@ -99,38 +143,24 @@ final class WindowLockManager {
     func start<Content: View>(
         duration: Int,
         @ViewBuilder content: () -> Content,
+        onWorkspaceShortcut: ((WorkspaceShortcut) -> Bool)? = nil,
         onFinish: @escaping (Bool, Int) -> Void
-    ) {
-        guard !isActive, duration > 0 else {
-            return
+    ) throws {
+        guard !isActive else {
+            throw WindowLockError.alreadyActive
         }
 
-        guard
-            let screen = NSApp.keyWindow?.screen
-                ?? NSScreen.main
-        else {
-            return
+        guard (1...14_400).contains(duration) else {
+            throw WindowLockError.invalidDuration
         }
 
-        originalWindow = NSApp.keyWindow
-            ?? NSApp.mainWindow
+        guard let screen = Self.usableScreen() else {
+            throw WindowLockError.noUsableDisplay
+        }
 
-        originalOptions = NSApp.presentationOptions
-
-        totalSeconds = duration
-        remainingSeconds = duration
-
-        accumulatedSeconds = 0
-
-        lastTick = ProcessInfo.processInfo.systemUptime
-
-        sessionStart = Date()
-
-        completion = onFinish
-
-        isActive = true
-        isIdle = false
-        showEmergencyExit = false
+        guard let returnWindow = Self.returnWindow() else {
+            throw WindowLockError.noUsableWindow
+        }
 
         let window = FocusWindow(
             contentRect: screen.frame,
@@ -140,70 +170,135 @@ final class WindowLockManager {
             screen: screen
         )
 
-        window.setFrame(
-            screen.frame,
-            display: false
-        )
-
+        window.setFrame(screen.frame, display: false)
         window.isReleasedWhenClosed = false
-
         window.backgroundColor = NSColor(
             red: 13 / 255,
             green: 14 / 255,
             blue: 17 / 255,
             alpha: 1
         )
-
         window.isOpaque = true
         window.hasShadow = false
-
         window.level = NSWindow.Level(
             rawValue: NSWindow.Level.mainMenu.rawValue + 1
         )
-
         window.collectionBehavior = [
             .stationary,
             .fullScreenAuxiliary
         ]
-
         window.isMovable = false
-
         window.contentView = NSHostingView(
             rootView: content()
                 .preferredColorScheme(.dark)
         )
 
+        let token = generation.begin()
+        sessionToken = token
+
+        originalWindow = returnWindow
+        originalOptions = NSApp.presentationOptions
+        didApplyPresentationOptions = false
+
+        totalSeconds = duration
+        remainingSeconds = duration
+        isActive = true
+        isIdle = false
+        showEmergencyExit = false
+
+        focusTimer = FocusTimer(
+            duration: duration,
+            uptime: ProcessInfo.processInfo.systemUptime,
+            wall: Date()
+        )
+        completion = onFinish
+        workspaceShortcutHandler = onWorkspaceShortcut
         focusWindow = window
 
-        originalWindow?.orderOut(nil)
+        returnWindow.orderOut(nil)
 
         NSApp.presentationOptions = [
             .hideDock,
             .hideMenuBar
         ]
+        didApplyPresentationOptions = true
 
         window.makeKeyAndOrderFront(nil)
-
         NSApp.activate(ignoringOtherApps: true)
 
-        rebuildCurtains()
+        guard rebuildCurtains(token: token) else {
+            rollbackStartupFailure()
+            throw WindowLockError.noUsableDisplay
+        }
 
-        installDisplayObserver()
-        installKeyboardMonitor()
+        installDisplayObserver(token: token)
+        installKeyboardMonitor(token: token)
 
         preventDisplaySleep()
-        startTimer()
+        startTimer(token: token)
     }
 
-    private func startTimer() {
+    private func rollbackStartupFailure() {
+        generation.invalidate()
+        sessionToken = nil
+        isActive = false
+        isIdle = false
+        showEmergencyExit = false
+        completion = nil
+        workspaceShortcutHandler = nil
+        focusTimer = nil
+        cleanupResources()
+    }
+
+    private static func usableScreen(
+        preferred: NSScreen? = nil
+    ) -> NSScreen? {
+        let screens = NSScreen.screens.filter {
+            $0.frame.width > 0 && $0.frame.height > 0
+        }
+
+        guard !screens.isEmpty else {
+            return nil
+        }
+
+        if let preferred,
+           screens.contains(where: { $0 === preferred }) {
+            return preferred
+        }
+
+        if let main = NSScreen.main,
+           let matching = screens.first(where: { $0 === main }) {
+            return matching
+        }
+
+        return screens.first
+    }
+
+    private static func returnWindow() -> NSWindow? {
+        if let key = NSApp.keyWindow,
+           key.isVisible {
+            return key
+        }
+
+        if let main = NSApp.mainWindow,
+           main.isVisible {
+            return main
+        }
+
+        return NSApp.windows.first {
+            $0.isVisible && $0.canBecomeKey
+        }
+    }
+
+    private func startTimer(token: UInt64) {
         timer?.invalidate()
 
         let newTimer = Timer(
             timeInterval: 0.25,
             repeats: true
         ) { [weak self] _ in
-            Task { @MainActor in
-                self?.tick()
+            Task { @MainActor [weak self] in
+                self?.tick(token: token)
             }
         }
 
@@ -215,18 +310,57 @@ final class WindowLockManager {
         timer = newTimer
     }
 
-    private func tick() {
-        guard isActive else {
+    private func tick(token: UInt64) {
+        guard
+            isActive,
+            generation.accepts(token, isActive: isActive),
+            sessionToken == token
+        else {
             return
         }
 
-        let uptime =
-            ProcessInfo.processInfo.systemUptime
+        guard let window = focusWindow else {
+            finish(completed: false)
+            return
+        }
 
-        let delta = max(0, uptime - lastTick)
+        guard Self.usableScreen(preferred: window.screen) != nil else {
+            finish(completed: false)
+            return
+        }
 
-        lastTick = uptime
+        guard var timerState = focusTimer else {
+            finish(completed: false)
+            return
+        }
 
+        let result = timerState.tick(
+            uptime: ProcessInfo.processInfo.systemUptime,
+            wall: Date(),
+            idleSeconds: Self.idleSeconds()
+        )
+
+        focusTimer = timerState
+
+        if remainingSeconds != timerState.remainingSeconds {
+            remainingSeconds = timerState.remainingSeconds
+        }
+
+        if isIdle != timerState.isIdle {
+            isIdle = timerState.isIdle
+        }
+
+        if result.didComplete {
+            finish(completed: true)
+            return
+        }
+
+        if result.didExpireSafety {
+            finish(completed: false)
+        }
+    }
+
+    private static func idleSeconds() -> TimeInterval {
         let eventTypes: [CGEventType] = [
             .keyDown,
             .keyUp,
@@ -241,45 +375,15 @@ final class WindowLockManager {
             .otherMouseDragged
         ]
 
-        let idleSeconds = eventTypes.map {
+        return eventTypes.map {
             CGEventSource.secondsSinceLastEventType(
                 .combinedSessionState,
                 eventType: $0
             )
         }.min() ?? 0
-
-        let wasIdle = isIdle
-
-        isIdle = idleSeconds >= 180
-
-        if !isIdle && !wasIdle {
-            accumulatedSeconds += min(delta, 2)
-        }
-
-        remainingSeconds = max(
-            0,
-            totalSeconds - Int(accumulatedSeconds)
-        )
-
-        if remainingSeconds == 0 {
-            finish(completed: true)
-            return
-        }
-
-        if let sessionStart {
-            let maximumWallTime = max(
-                Double(totalSeconds) * 2,
-                Double(totalSeconds) + 3_600
-            )
-
-            if Date().timeIntervalSince(sessionStart)
-                >= maximumWallTime {
-                finish(completed: false)
-            }
-        }
     }
 
-    private func installDisplayObserver() {
+    private func installDisplayObserver(token: UInt64) {
         displayObserver =
             NotificationCenter.default.addObserver(
                 forName:
@@ -288,36 +392,54 @@ final class WindowLockManager {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-
-                Task { @MainActor in
-                    self?.rebuildCurtains()
+                Task { @MainActor [weak self] in
+                    self?.handleDisplayChange(token: token)
                 }
             }
     }
 
-    private func rebuildCurtains() {
-        curtains.forEach { window in
-            window.orderOut(nil)
-            window.contentView = nil
-            window.close()
-        }
-
-        curtains.removeAll()
-
+    private func handleDisplayChange(token: UInt64) {
         guard
-            let screen = focusWindow?.screen
-                ?? NSScreen.main
+            isActive,
+            generation.accepts(token, isActive: isActive),
+            sessionToken == token
         else {
             return
         }
 
-        focusWindow?.setFrame(
-            screen.frame,
-            display: true
-        )
+        guard rebuildCurtains(token: token) else {
+            finish(completed: false)
+            return
+        }
+    }
+
+    @discardableResult
+    private func rebuildCurtains(token: UInt64) -> Bool {
+        guard
+            isActive,
+            generation.accepts(token, isActive: isActive),
+            sessionToken == token
+        else {
+            return false
+        }
+
+        closeCurtains()
+
+        guard
+            let window = focusWindow,
+            let screen = Self.usableScreen(preferred: window.screen)
+        else {
+            return false
+        }
+
+        window.setFrame(screen.frame, display: true)
 
         for display in NSScreen.screens {
-            guard display != screen else {
+            guard
+                display.frame.width > 0,
+                display.frame.height > 0,
+                display !== screen
+            else {
                 continue
             }
 
@@ -329,45 +451,54 @@ final class WindowLockManager {
                 screen: display
             )
 
-            curtain.setFrame(
-                display.frame,
-                display: false
-            )
-
+            curtain.setFrame(display.frame, display: false)
             curtain.isReleasedWhenClosed = false
             curtain.isOpaque = true
             curtain.hasShadow = false
-
             curtain.backgroundColor = .black
-
             curtain.level = .mainMenu
-
             curtain.collectionBehavior = [
                 .stationary,
                 .fullScreenAuxiliary
             ]
-
             curtain.contentView = NSHostingView(
-                rootView: MonitorCurtainView(
-                    manager: self
-                )
+                rootView: MonitorCurtainView(manager: self)
             )
-
             curtain.orderFrontRegardless()
-
             curtains.append(curtain)
         }
 
-        focusWindow?.makeKeyAndOrderFront(nil)
+        window.makeKeyAndOrderFront(nil)
+        return true
     }
 
-    private func installKeyboardMonitor() {
+    private func closeCurtains() {
+        curtains.forEach { curtain in
+            curtain.orderOut(nil)
+            curtain.contentView = nil
+            curtain.close()
+        }
+
+        curtains.removeAll()
+    }
+
+    private func installKeyboardMonitor(token: UInt64) {
         eventMonitor =
             NSEvent.addLocalMonitorForEvents(
                 matching: .keyDown
             ) { [weak self] event in
+                guard let self else {
+                    return event
+                }
 
-                guard let self, self.isActive else {
+                guard
+                    self.isActive,
+                    self.generation.accepts(
+                        token,
+                        isActive: self.isActive
+                    ),
+                    self.sessionToken == token
+                else {
                     return event
                 }
 
@@ -380,6 +511,8 @@ final class WindowLockManager {
                     event.charactersIgnoringModifiers?
                         .lowercased()
 
+                // Emergency recovery is intentionally independent of
+                // tutor state, dialogs, drafts, and display changes.
                 if flags.contains([
                     .command,
                     .control,
@@ -400,8 +533,39 @@ final class WindowLockManager {
                     return nil
                 }
 
+                if !self.showEmergencyExit,
+                   flags == .command,
+                   let key,
+                   let shortcut = Self.workspaceShortcut(for: key),
+                   self.workspaceShortcutHandler?(shortcut) == true {
+                    return nil
+                }
+
                 return event
             }
+    }
+
+    private static func workspaceShortcut(
+        for key: String
+    ) -> WorkspaceShortcut? {
+        switch key {
+        case "1":
+            return .selectMode(.grade)
+        case "2":
+            return .selectMode(.quiz)
+        case "3":
+            return .selectMode(.explain)
+        case "4":
+            return .selectMode(.feynman)
+        case "j":
+            return .toggleScratchpad
+        case "v":
+            return .pasteImage
+        case "e":
+            return .explainSelection
+        default:
+            return nil
+        }
     }
 
     private func preventDisplaySleep() {
@@ -428,11 +592,14 @@ final class WindowLockManager {
         }
 
         IOPMAssertionRelease(assertionID)
-
         assertionID = 0
     }
 
     func requestExit() {
+        guard isActive else {
+            return
+        }
+
         showEmergencyExit = true
     }
 
@@ -441,15 +608,32 @@ final class WindowLockManager {
             return
         }
 
-        let focused = min(
-            totalSeconds,
-            Int(accumulatedSeconds)
-        )
+        let focused = focusedSeconds
 
         isActive = false
         isIdle = false
         showEmergencyExit = false
 
+        generation.invalidate()
+        sessionToken = nil
+
+        let callback = completion
+        completion = nil
+        workspaceShortcutHandler = nil
+        focusTimer = nil
+
+        if completed {
+            remainingSeconds = 0
+        }
+
+        cleanupResources()
+
+        callback?(completed, focused)
+    }
+
+    /// Idempotent cleanup shared by normal completion, emergency recovery,
+    /// and startup rollback.
+    private func cleanupResources() {
         timer?.invalidate()
         timer = nil
 
@@ -459,39 +643,31 @@ final class WindowLockManager {
         }
 
         if let displayObserver {
-            NotificationCenter.default.removeObserver(
-                displayObserver
-            )
-
+            NotificationCenter.default.removeObserver(displayObserver)
             self.displayObserver = nil
         }
 
         releaseDisplaySleep()
 
-        NSApp.presentationOptions = originalOptions
-
-        curtains.forEach { curtain in
-            curtain.orderOut(nil)
-            curtain.contentView = nil
-            curtain.close()
+        if didApplyPresentationOptions {
+            NSApp.presentationOptions = originalOptions
+            didApplyPresentationOptions = false
         }
 
-        curtains.removeAll()
+        originalOptions = []
+
+        closeCurtains()
 
         focusWindow?.orderOut(nil)
         focusWindow?.contentView = nil
         focusWindow?.close()
-
         focusWindow = nil
 
-        originalWindow?.makeKeyAndOrderFront(nil)
-
-        let callback = completion
-
-        completion = nil
-        sessionStart = nil
-
-        callback?(completed, focused)
+        if let originalWindow {
+            self.originalWindow = nil
+            originalWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 }
 
