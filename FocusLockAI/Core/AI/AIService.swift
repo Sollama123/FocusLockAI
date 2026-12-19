@@ -7,6 +7,27 @@ struct AIRequest {
     let prompt: String
     let referenceNotes: String
     let imageJPEG: Data?
+    let history: [TutorMessage]
+
+    init(
+        provider: AIProvider,
+        model: String,
+        system: String,
+        prompt: String,
+        referenceNotes: String,
+        imageJPEG: Data?,
+        history: [TutorMessage] = []
+    ) {
+        self.provider = provider
+        self.model = model
+        self.system = system
+        self.prompt = prompt
+        self.referenceNotes = referenceNotes
+        self.imageJPEG = imageJPEG
+        self.history = TutorConversation.outboundHistory(
+            from: history
+        )
+    }
 }
 
 protocol AIService {
@@ -523,6 +544,50 @@ final class StreamingAIService: AIService {
             key = storedKey
         }
 
+        let payload = AIRequestPayloadBuilder.build(
+            input: input,
+            key: key
+        )
+        let endpoint = try input.provider.streamEndpoint(
+            forModel: model
+        )
+
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+
+        request.setValue(
+            "application/json",
+            forHTTPHeaderField: "Content-Type"
+        )
+
+        for (name, value) in payload.headers {
+            request.setValue(
+                value,
+                forHTTPHeaderField: name
+            )
+        }
+
+        request.httpBody = try JSONSerialization.data(
+            withJSONObject: payload.body
+        )
+
+        return request
+    }
+}
+
+struct AIRequestPayload {
+    let headers: [String: String]
+    let body: [String: Any]
+}
+
+enum AIRequestPayloadBuilder {
+    static func build(
+        input: AIRequest,
+        key: String
+    ) -> AIRequestPayload {
+        let model = AIProvider.normalizedModelIdentifier(
+            input.model
+        )
         let system = """
         \(input.system)
 
@@ -541,10 +606,6 @@ final class StreamingAIService: AIService {
         """
 
         let base64 = input.imageJPEG?.base64EncodedString()
-        let endpoint = try input.provider.streamEndpoint(
-            forModel: model
-        )
-
         var headers: [String: String] = [:]
         var body: [String: Any] = [:]
 
@@ -568,16 +629,24 @@ final class StreamingAIService: AIService {
                 ])
             }
 
-            let messages: [[String: Any]] = [
+            var messages: [[String: Any]] = [
                 [
                     "role": "system",
                     "content": system
-                ],
-                [
-                    "role": "user",
-                    "content": content
                 ]
             ]
+
+            for message in input.history {
+                messages.append([
+                    "role": message.role.rawValue,
+                    "content": message.text
+                ])
+            }
+
+            messages.append([
+                "role": "user",
+                "content": content
+            ])
 
             body = [
                 "model": model,
@@ -607,12 +676,17 @@ final class StreamingAIService: AIService {
                 "text": userText
             ])
 
-            let messages: [[String: Any]] = [
+            var messages: [[String: Any]] = input.history.map {
                 [
-                    "role": "user",
-                    "content": content
+                    "role": $0.role.rawValue,
+                    "content": $0.text
                 ]
-            ]
+            }
+
+            messages.append([
+                "role": "user",
+                "content": content
+            ])
 
             body = [
                 "model": model,
@@ -638,12 +712,19 @@ final class StreamingAIService: AIService {
                 ])
             }
 
-            let contents: [[String: Any]] = [
+            var contents: [[String: Any]] = input.history.map {
                 [
-                    "role": "user",
-                    "parts": parts
+                    "role": $0.role == .user ? "user" : "model",
+                    "parts": [
+                        ["text": $0.text]
+                    ]
                 ]
-            ]
+            }
+
+            contents.append([
+                "role": "user",
+                "parts": parts
+            ])
 
             body = [
                 "systemInstruction": [
@@ -655,6 +736,20 @@ final class StreamingAIService: AIService {
             ]
 
         case .ollama:
+            var messages: [[String: Any]] = [
+                [
+                    "role": "system",
+                    "content": system
+                ]
+            ]
+
+            for message in input.history {
+                messages.append([
+                    "role": message.role.rawValue,
+                    "content": message.text
+                ])
+            }
+
             var userMessage: [String: Any] = [
                 "role": "user",
                 "content": userText
@@ -664,13 +759,7 @@ final class StreamingAIService: AIService {
                 userMessage["images"] = [base64]
             }
 
-            let messages: [[String: Any]] = [
-                [
-                    "role": "system",
-                    "content": system
-                ],
-                userMessage
-            ]
+            messages.append(userMessage)
 
             body = [
                 "model": model,
@@ -679,25 +768,9 @@ final class StreamingAIService: AIService {
             ]
         }
 
-        var request = URLRequest(url: endpoint)
-        request.httpMethod = "POST"
-
-        request.setValue(
-            "application/json",
-            forHTTPHeaderField: "Content-Type"
+        return AIRequestPayload(
+            headers: headers,
+            body: body
         )
-
-        for (name, value) in headers {
-            request.setValue(
-                value,
-                forHTTPHeaderField: name
-            )
-        }
-
-        request.httpBody = try JSONSerialization.data(
-            withJSONObject: body
-        )
-
-        return request
     }
 }

@@ -45,6 +45,8 @@
 		1C5B83C51B2F0C5D03973B0D /* DocumentExtractors.swift in Sources */ = {isa = PBXBuildFile; fileRef = D48EF010C4C8822E5794623C /* DocumentExtractors.swift */; };
 		C9A8D1FDD8C3103C203A2895 /* LibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA6549BFA07113C14EB583A /* LibraryTests.swift */; };
 		D39E52E833D53D732012C1F5 /* OfficeExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B0B1145B833BF0EA074349 /* OfficeExtractorTests.swift */; };
+		6A49363C72DA132DDA6CCE15 /* TutorConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94554F18BEBDB874CAD0C280 /* TutorConversation.swift */; };
+		A05FDAD816F0E365876143B4 /* ConversationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 420FBAB3E278B2A3DD8BA6AA /* ConversationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,6 +100,8 @@
 		D48EF010C4C8822E5794623C /* DocumentExtractors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentExtractors.swift; sourceTree = "<group>"; };
 		0EA6549BFA07113C14EB583A /* LibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTests.swift; sourceTree = "<group>"; };
 		83B0B1145B833BF0EA074349 /* OfficeExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeExtractorTests.swift; sourceTree = "<group>"; };
+		94554F18BEBDB874CAD0C280 /* TutorConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorConversation.swift; sourceTree = "<group>"; };
+		420FBAB3E278B2A3DD8BA6AA /* ConversationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -234,6 +238,7 @@
 				9658EB82776DADE34F8B2BED /* AIProvider.swift */,
 				83079F61C47D201791834946 /* AIService.swift */,
 				08B1383BE52C287D89C3BFF1 /* AIStreamParser.swift */,
+				94554F18BEBDB874CAD0C280 /* TutorConversation.swift */,
 			);
 			path = AI;
 			sourceTree = "<group>";
@@ -277,6 +282,7 @@
 				172606AA2736D3B32B4AB90C /* CanvasTests.swift */,
 				0EA6549BFA07113C14EB583A /* LibraryTests.swift */,
 				83B0B1145B833BF0EA074349 /* OfficeExtractorTests.swift */,
+				420FBAB3E278B2A3DD8BA6AA /* ConversationTests.swift */,
 			);
 			path = FocusLockAITests;
 			sourceTree = "<group>";
@@ -402,6 +408,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6A49363C72DA132DDA6CCE15 /* TutorConversation.swift in Sources */,
 				1C5B83C51B2F0C5D03973B0D /* DocumentExtractors.swift in Sources */,
 				588D7CF1CDFE3AC21A318B99 /* LibraryStore.swift in Sources */,
 				EF0EB13E918AE15B6C851049 /* LibraryRetrieval.swift in Sources */,
@@ -435,6 +442,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A05FDAD816F0E365876143B4 /* ConversationTests.swift in Sources */,
 				D39E52E833D53D732012C1F5 /* OfficeExtractorTests.swift in Sources */,
 				C9A8D1FDD8C3103C203A2895 /* LibraryTests.swift in Sources */,
 				3FA752CC75C75F6C5E5BA5CC /* CanvasTests.swift in Sources */,

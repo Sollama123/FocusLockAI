@@ -37,43 +37,67 @@ struct TutorView: View {
 
             tabs
 
-            ScrollView {
-                VStack(
-                    alignment: .leading,
-                    spacing: 20
-                ) {
-                    switch store.mode {
-                    case .grade:
-                        gradeView
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(
+                        alignment: .leading,
+                        spacing: 20
+                    ) {
+                        switch store.mode {
+                        case .grade:
+                            gradeView
 
-                    case .quiz:
-                        quizView
+                        case .quiz:
+                            quizView
 
-                    case .explain:
-                        explainView
+                        case .explain:
+                            explainView
 
-                    case .feynman:
-                        feynmanView
+                        case .feynman:
+                            feynmanView
+                        }
+
+                        if store.mode != .quiz,
+                           !store.messages.isEmpty {
+                            chatTranscript
+                        }
+
+                        if store.isThinking {
+                            thinkingView
+
+                            if !store.streamingResponse.isEmpty {
+                                streamingPreview
+                            }
+                        }
+
+                        Color.clear
+                            .frame(height: 1)
+                            .id("tutor-bottom")
                     }
-
-                    if store.mode != .quiz,
-                       !store.response.isEmpty {
-                        feedbackView
+                    .padding(.vertical, 24)
+                    .frame(
+                        maxWidth: .infinity,
+                        alignment: .leading
+                    )
+                }
+                .onChange(of: store.messages.count) { _, _ in
+                    withAnimation(FL.spring) {
+                        proxy.scrollTo(
+                            "tutor-bottom",
+                            anchor: .bottom
+                        )
                     }
-
-                    if store.isThinking {
-                        thinkingView
-
-                        if !store.streamingResponse.isEmpty {
-                            streamingPreview
+                }
+                .onChange(of: store.isThinking) { _, thinking in
+                    if thinking {
+                        withAnimation(FL.spring) {
+                            proxy.scrollTo(
+                                "tutor-bottom",
+                                anchor: .bottom
+                            )
                         }
                     }
                 }
-                .padding(.vertical, 24)
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
             }
 
             if store.mode != .quiz {
@@ -163,7 +187,9 @@ struct TutorView: View {
                 )
 
             Text(
-                "Upload a photo of your working. I'll compare it against your reference notes."
+                store.messages.isEmpty
+                    ? "Upload a photo of your working. I'll compare it against your study library."
+                    : "Ask a follow-up about the feedback below, or replace the photo to grade again."
             )
             .foregroundStyle(FL.secondaryText)
 
@@ -361,7 +387,7 @@ struct TutorView: View {
             )
             .foregroundStyle(FL.secondaryText)
 
-            if store.response.isEmpty {
+            if store.messages.isEmpty {
                 suggestion(
                     "Explain the key ideas in simple terms."
                 )
@@ -429,48 +455,97 @@ struct TutorView: View {
             )
             .foregroundStyle(FL.secondaryText)
 
-            VStack(
-                alignment: .leading,
-                spacing: 12
-            ) {
-                Label(
-                    "Use your own words",
-                    systemImage: "1.circle"
-                )
+            if store.messages.isEmpty {
+                VStack(
+                    alignment: .leading,
+                    spacing: 12
+                ) {
+                    Label(
+                        "Use your own words",
+                        systemImage: "1.circle"
+                    )
 
-                Label(
-                    "Explain why it works",
-                    systemImage: "2.circle"
-                )
+                    Label(
+                        "Explain why it works",
+                        systemImage: "2.circle"
+                    )
 
-                Label(
-                    "Include a concrete example",
-                    systemImage: "3.circle"
+                    Label(
+                        "Include a concrete example",
+                        systemImage: "3.circle"
+                    )
+                }
+                .font(.system(size: 14))
+                .foregroundStyle(FL.secondaryText)
+                .padding(18)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
+                .background(
+                    FL.canvas,
+                    in: RoundedRectangle(
+                        cornerRadius: 13
+                    )
                 )
             }
-            .font(.system(size: 14))
-            .foregroundStyle(FL.secondaryText)
-            .padding(18)
-            .frame(
-                maxWidth: .infinity,
-                alignment: .leading
-            )
-            .background(
-                FL.canvas,
-                in: RoundedRectangle(
-                    cornerRadius: 13
-                )
-            )
         }
     }
 
-    private var feedbackView: some View {
+    private var chatTranscript: some View {
+        VStack(
+            alignment: .leading,
+            spacing: 14
+        ) {
+            ForEach(store.messages) { message in
+                switch message.role {
+                case .user:
+                    userBubble(message)
+
+                case .assistant:
+                    assistantBubble(message)
+                }
+            }
+        }
+    }
+
+    private func userBubble(
+        _ message: TutorMessage
+    ) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            Spacer(minLength: 36)
+
+            Text(message.text)
+                .font(.system(size: 14))
+                .lineSpacing(4)
+                .multilineTextAlignment(.leading)
+                .textSelection(.enabled)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 10)
+                .background(
+                    FL.accent.opacity(0.16),
+                    in: RoundedRectangle(cornerRadius: 12)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(FL.accent.opacity(0.35))
+                )
+        }
+        .frame(
+            maxWidth: .infinity,
+            alignment: .trailing
+        )
+    }
+
+    private func assistantBubble(
+        _ message: TutorMessage
+    ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Image(systemName: "sparkles")
                     .foregroundStyle(FL.accentLight)
 
-                Text("Tutor feedback")
+                Text("Tutor")
                     .font(.headline)
 
                 Spacer()
@@ -479,7 +554,7 @@ struct TutorView: View {
                     NSPasteboard.general.clearContents()
 
                     NSPasteboard.general.setString(
-                        store.response,
+                        message.text,
                         forType: .string
                     )
                 } label: {
@@ -489,7 +564,7 @@ struct TutorView: View {
                 .help("Copy feedback as Markdown")
             }
 
-            MarkdownFeedbackView(text: store.response)
+            MarkdownFeedbackView(text: message.text)
                 .textSelection(.enabled)
                 .frame(
                     maxWidth: .infinity,
@@ -560,16 +635,22 @@ struct TutorView: View {
     private var placeholder: String {
         switch store.mode {
         case .grade:
-            return "Anything specific to check?"
+            return store.messages.isEmpty
+                ? "Anything specific to check?"
+                : "Ask about this feedback…"
 
         case .quiz:
             return ""
 
         case .explain:
-            return "Ask about your notes…"
+            return store.messages.isEmpty
+                ? "Ask about your notes…"
+                : "Ask a follow-up…"
 
         case .feynman:
-            return "Explain the topic in your own words…"
+            return store.messages.isEmpty
+                ? "Explain the topic in your own words…"
+                : "Revise your explanation or ask a follow-up…"
         }
     }
 

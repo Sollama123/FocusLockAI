@@ -6,6 +6,7 @@ import AppKit
 struct TutorModeState: Equatable {
     var draft = ""
     var completedResponse = ""
+    var messages: [TutorMessage] = []
     var question: StudyQuestion?
     var selectedAnswer: Int?
     var currentFlashcardID: UUID?
@@ -260,6 +261,10 @@ final class StudyStore {
 
     var response: String {
         state(mode).completedResponse
+    }
+
+    var messages: [TutorMessage] {
+        state(mode).messages
     }
 
     var question: StudyQuestion? {
@@ -1006,6 +1011,7 @@ final class StudyStore {
         updateState(.grade) {
             $0.workImage = data
             $0.completedResponse = ""
+            $0.messages = []
         }
     }
 
@@ -1218,6 +1224,23 @@ final class StudyStore {
 
         }
 
+        if selectedMode != .quiz {
+            let historyQuery = currentState.messages
+                .suffix(6)
+                .map(\.text)
+                .joined(separator: "\n")
+            retrievalQuery = [
+                retrievalQuery,
+                historyQuery
+            ]
+            .filter {
+                !$0.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty
+            }
+            .joined(separator: "\n")
+        }
+
         guard
             let sessionProvider = AIProvider(
                 rawValue: session.provider
@@ -1254,6 +1277,14 @@ final class StudyStore {
         let image = selectedMode == .grade
             ? currentState.workImage
             : nil
+        let outboundHistory: [TutorMessage] = selectedMode == .quiz
+            ? []
+            : TutorConversation.outboundHistory(
+                from: currentState.messages
+            )
+        let conversationUserText = selectedMode == .feynman
+            ? cleaned
+            : message
 
         let input = AIRequest(
             provider: sessionProvider,
@@ -1261,7 +1292,8 @@ final class StudyStore {
             system: selectedMode.instructions,
             prompt: message,
             referenceNotes: referenceNotes,
-            imageJPEG: image
+            imageJPEG: image,
+            history: outboundHistory
         )
 
         let id = UUID()
@@ -1288,12 +1320,17 @@ final class StudyStore {
             }
         }
 
+        let historyCharacters = outboundHistory.reduce(0) {
+            $0 + $1.text.count
+        }
+
         estimatedInputTokens += max(
             1,
             (
                 message.count
                 + referenceNotes.count
                 + selectedMode.instructions.count
+                + historyCharacters
             ) / 4
         )
 
@@ -1392,6 +1429,22 @@ final class StudyStore {
                 case .explain, .feynman:
                     self.updateState(selectedMode) {
                         $0.completedResponse = fullResponse
+                    }
+                }
+
+                if selectedMode != .quiz {
+                    let userMessage = TutorMessage(
+                        role: .user,
+                        text: conversationUserText
+                    )
+                    let assistantMessage = TutorMessage(
+                        role: .assistant,
+                        text: fullResponse
+                    )
+
+                    self.updateState(selectedMode) {
+                        $0.messages.append(userMessage)
+                        $0.messages.append(assistantMessage)
                     }
                 }
 
