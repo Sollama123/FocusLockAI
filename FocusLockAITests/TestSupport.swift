@@ -119,6 +119,7 @@ func makeTestPreferences() -> AppPreferences {
 func makeTestStore(
     fake: FakeAIService = FakeAIService(),
     preferences: AppPreferences = makeTestPreferences(),
+    library: LibraryStore? = nil,
     credentialExists: @escaping @Sendable (String) async throws -> Bool = {
         _ in true
     },
@@ -129,9 +130,31 @@ func makeTestStore(
     StudyStore(
         aiService: fake,
         preferences: preferences,
+        library: library ?? LibraryStore.inMemory(),
         credentialExists: credentialExists,
         presentWorkspace: presentWorkspace
     )
+}
+
+@MainActor
+@discardableResult
+func addTestDocuments(
+    _ documents: [ImportedDocument],
+    to store: StudyStore
+) throws -> [LibraryDocument] {
+    var inserted: [LibraryDocument] = []
+
+    for document in documents {
+        let outcome = try store.library.add(
+            document: document
+        )
+
+        if case .inserted(let libraryDocument) = outcome {
+            inserted.append(libraryDocument)
+        }
+    }
+
+    return inserted
 }
 
 @MainActor
@@ -173,7 +196,8 @@ func makeStoreHarness(
         _ in true
     },
     probe: PresentationProbe = PresentationProbe(),
-    preferences: AppPreferences = makeTestPreferences()
+    preferences: AppPreferences = makeTestPreferences(),
+    library: LibraryStore? = nil
 ) throws -> StoreHarness {
     let container = try makeTestContainer()
     let context = ModelContext(container)
@@ -182,6 +206,7 @@ func makeStoreHarness(
     let store = StudyStore(
         aiService: fake,
         preferences: preferences,
+        library: library ?? LibraryStore.inMemory(),
         credentialExists: credentials,
         presentWorkspace: { _, _ in
             probe.count += 1

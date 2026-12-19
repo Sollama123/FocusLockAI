@@ -10,7 +10,7 @@ final class StudyStoreTutorTests: XCTestCase {
             ImportedDocument(title: "Math", text: "2 + 2 = 4")
         ]
     ) async throws {
-        harness.store.documents = documents
+        try addTestDocuments(documents, to: harness.store)
         harness.store.durationMinutes = 25
 
         let started = await harness.store.begin(context: harness.context)
@@ -71,10 +71,11 @@ final class StudyStoreTutorTests: XCTestCase {
         XCTAssertEqual(harness.store.response, "")
 
         harness.store.prompt = "Why is 2 + 2 = 4?"
-        let referenceAtStart = harness.store.referenceText
+        let snapshotText = harness.store.referenceText
 
-        XCTAssertTrue(referenceAtStart.contains("# Math"))
-        XCTAssertTrue(referenceAtStart.contains("2 + 2 = 4"))
+        XCTAssertTrue(snapshotText.contains("# Study Library"))
+        XCTAssertTrue(snapshotText.contains("- Math"))
+        XCTAssertFalse(snapshotText.contains("2 + 2 = 4"))
 
         harness.store.ask()
 
@@ -93,7 +94,17 @@ final class StudyStoreTutorTests: XCTestCase {
         XCTAssertEqual(request.model, "gpt-4o")
         XCTAssertEqual(request.system, TutorMode.explain.instructions)
         XCTAssertEqual(request.prompt, "Why is 2 + 2 = 4?")
-        XCTAssertEqual(request.referenceNotes, referenceAtStart)
+        XCTAssertTrue(request.referenceNotes.contains("# Math"))
+        XCTAssertTrue(request.referenceNotes.contains("2 + 2 = 4"))
+        XCTAssertTrue(
+            request.referenceNotes.contains(
+                "[Source: Math, Document]"
+            )
+        )
+        XCTAssertLessThanOrEqual(
+            request.referenceNotes.count,
+            StudyRetrieval.maximumReferenceCharacters
+        )
         XCTAssertNil(request.imageJPEG)
 
         XCTAssertEqual(harness.store.mode, .explain)

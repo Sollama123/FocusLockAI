@@ -20,6 +20,10 @@ struct SetupView: View {
 
     @State private var showImporter = false
 
+    @State private var showFolderImporter = false
+
+    @State private var showAllLibrary = false
+
     @State private var isTargeted = false
 
     @State private var pastingNotes = false
@@ -140,6 +144,21 @@ struct SetupView: View {
                     error.localizedDescription
             }
         }
+        .fileImporter(
+            isPresented: $showFolderImporter,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: true
+        ) { result in
+
+            switch result {
+            case .success(let urls):
+                store.importDocuments(urls)
+
+            case .failure(let error):
+                store.errorMessage =
+                    error.localizedDescription
+            }
+        }
         .alert(
             "FocusLock",
             isPresented: Binding(
@@ -204,13 +223,21 @@ struct SetupView: View {
         }
     }
 
+    private var visibleLibraryDocuments: [LibraryDocument] {
+        let documents = store.library.documents
+
+        return showAllLibrary
+            ? documents
+            : Array(documents.prefix(6))
+    }
+
     private var materialSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionCaption("Study materials")
+            SectionCaption("Study library")
 
             VStack(spacing: 10) {
-                Image(systemName: "doc.badge.plus")
-                    .font(.system(size: 31))
+                Image(systemName: "books.vertical")
+                    .font(.system(size: 30))
                     .foregroundStyle(
                         isTargeted
                             ? FL.accentLight
@@ -218,24 +245,32 @@ struct SetupView: View {
                     )
 
                 VStack(spacing: 6) {
-                    Text("Drop your notes here")
+                    Text("Drop files or folders here")
                         .font(.system(
                             size: 16,
                             weight: .medium
                         ))
 
-                    Text("PDF, Markdown or plain text")
-                        .foregroundStyle(FL.muted)
+                    Text(
+                        "PDF, Word, PowerPoint, Excel, HTML, RTF, CSV, Markdown, or text"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(FL.muted)
+                    .multilineTextAlignment(.center)
                 }
 
-                HStack(spacing: 16) {
-                    Button("Browse files") {
+                HStack(spacing: 14) {
+                    Button("Add files") {
                         showImporter = true
+                    }
+
+                    Button("Add folder") {
+                        showFolderImporter = true
                     }
 
                     Button(
                         pastingNotes
-                            ? "Hide editor"
+                            ? "Hide notes"
                             : "Paste notes"
                     ) {
                         withAnimation(FL.spring) {
@@ -246,7 +281,7 @@ struct SetupView: View {
                 .buttonStyle(.bordered)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 156)
+            .frame(height: 166)
             .background(
                 RoundedRectangle(cornerRadius: 16)
                     .fill(
@@ -280,6 +315,20 @@ struct SetupView: View {
                 }
             }
 
+            Text(
+                "Files are indexed on this Mac in a private study library. The tutor only receives excerpts relevant to your request."
+            )
+            .font(.caption)
+            .foregroundStyle(FL.muted)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if let libraryError = store.library.loadError {
+                Text(libraryError)
+                    .font(.caption)
+                    .foregroundStyle(FL.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if store.isImportingDocuments {
                 HStack(spacing: 10) {
                     ProgressView()
@@ -310,7 +359,7 @@ struct SetupView: View {
                     .font(.caption)
                     .foregroundStyle(
                         feedback.contains("Could not import")
-                            || feedback.contains("exceeds")
+                            || feedback.contains("could not be used")
                             ? FL.danger
                             : FL.secondaryText
                     )
@@ -318,39 +367,69 @@ struct SetupView: View {
                     .textSelection(.enabled)
             }
 
-            ForEach(store.documents) { document in
-                HStack(spacing: 12) {
-                    Image(systemName: "doc.text")
-                        .foregroundStyle(FL.accentLight)
-
-                    VStack(
-                        alignment: .leading,
-                        spacing: 3
-                    ) {
-                        Text(document.title)
-                            .lineLimit(1)
-
-                        Text(
-                            "\(document.text.count.formatted()) characters"
-                        )
-                        .font(.caption)
-                        .foregroundStyle(FL.muted)
-                    }
+            if !store.library.documents.isEmpty {
+                HStack {
+                    Text("Saved library")
 
                     Spacer()
 
-                    Button {
-                        store.documents.removeAll {
-                            $0.id == document.id
-                        }
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .buttonStyle(IconButtonStyle())
+                    Text(
+                        "\(store.library.documents.count) file\(store.library.documents.count == 1 ? "" : "s")"
+                    )
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .flSurface(radius: 10)
+                .font(.caption)
+                .foregroundStyle(FL.muted)
+                .padding(.top, 2)
+
+                ForEach(visibleLibraryDocuments) { document in
+                    HStack(spacing: 12) {
+                        Image(systemName: "doc.text")
+                            .foregroundStyle(FL.accentLight)
+
+                        VStack(
+                            alignment: .leading,
+                            spacing: 3
+                        ) {
+                            Text(document.title)
+                                .lineLimit(1)
+
+                            Text(
+                                "\(document.format) · \(document.characterCount.formatted()) characters"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(FL.muted)
+                        }
+
+                        Spacer()
+
+                        Button {
+                            store.removeLibraryDocument(document.id)
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .buttonStyle(IconButtonStyle())
+                        .help("Remove \(document.title) from your library")
+                        .accessibilityLabel("Remove \(document.title)")
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .flSurface(radius: 10)
+                }
+
+                if store.library.documents.count > 6 {
+                    Button(
+                        showAllLibrary
+                            ? "Show fewer"
+                            : "Show all \(store.library.documents.count) files"
+                    ) {
+                        withAnimation(FL.spring) {
+                            showAllLibrary.toggle()
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.caption)
+                    .foregroundStyle(FL.accentLight)
+                }
             }
 
             if pastingNotes {
@@ -370,24 +449,13 @@ struct SetupView: View {
             if store.hasNotes {
                 HStack {
                     Text(
-                        "Reference material: \(store.referenceCharacterCount.formatted()) / 100,000 characters"
+                        "Reference material: \(store.referenceCharacterCount.formatted()) characters"
                     )
 
                     Spacer()
                 }
                 .font(.caption)
-                .foregroundStyle(
-                    store.materialLimitError == nil
-                        ? FL.muted
-                        : FL.danger
-                )
-
-                if let limitError = store.materialLimitError {
-                    Text(limitError)
-                        .font(.caption)
-                        .foregroundStyle(FL.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .foregroundStyle(FL.muted)
             }
         }
     }
@@ -643,7 +711,7 @@ struct SetupView: View {
             Text(
                 store.provider == .ollama
                     ? "Ollama requests go to http://localhost:11434 using your configured model. A model may forward data to a third-party service; FocusLock does not guarantee local-only processing."
-                    : "AI requests send selected materials to \(store.provider.rawValue)."
+                    : "AI requests send relevant excerpts from your study library to \(store.provider.rawValue)."
             )
             .font(.caption)
             .foregroundStyle(FL.muted)

@@ -25,6 +25,8 @@ struct ImportProgress: Equatable {
 final class StudyStore {
     let lock = WindowLockManager()
 
+    let library: LibraryStore
+
     @ObservationIgnored
     private let aiService: AIService
 
@@ -38,8 +40,6 @@ final class StudyStore {
     @ObservationIgnored
     private let presentWorkspace:
         (StudyStore, ModelContext) throws -> Void
-
-    var documents: [ImportedDocument] = []
 
     var pastedNotes = ""
 
@@ -143,6 +143,7 @@ final class StudyStore {
     init(
         aiService: AIService = StreamingAIService.shared,
         preferences: AppPreferences = AppPreferences(),
+        library: LibraryStore? = nil,
         credentialExists: @escaping @Sendable (String) async throws -> Bool = {
             try KeychainHelper.shared.contains(account: $0)
         },
@@ -150,6 +151,7 @@ final class StudyStore {
     ) {
         self.aiService = aiService
         self.preferences = preferences
+        self.library = library ?? LibraryStore()
         self.credentialExists = credentialExists
 
         let loadedProvider = preferences.loadProvider()
@@ -192,7 +194,11 @@ final class StudyStore {
 
     var previewSnapshot: StudyReferenceSnapshot {
         StudyReferenceSnapshot(
-            documents: documents,
+            documents: library.documents.map {
+                StudyReferenceDocument(
+                    libraryDocument: $0
+                )
+            },
             pastedNotes: pastedNotes
         )
     }
@@ -209,8 +215,14 @@ final class StudyStore {
         (referenceSnapshot ?? previewSnapshot).hasContent
     }
 
-    var materialLimitError: String? {
-        (referenceSnapshot ?? previewSnapshot).limitError
+    func removeLibraryDocument(
+        _ id: Int64
+    ) {
+        do {
+            try library.remove(id: id)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     var modelValidationError: String? {
@@ -358,11 +370,39 @@ final class StudyStore {
         _ urls: [URL],
         token: UUID
     ) async {
+        let accessedRoots = urls.filter {
+            $0.startAccessingSecurityScopedResource()
+        }
+
+        defer {
+            for url in accessedRoots {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let expandedURLs = await Task.detached(
+            priority: .userInitiated
+        ) {
+            DocumentImporter.expand(urls: urls)
+        }.value
+
+        guard !expandedURLs.isEmpty else {
+            if token == activeDocumentImportToken {
+                activeDocumentImportToken = nil
+                documentImportTask = nil
+                isImportingDocuments = false
+                importProgress = nil
+                importFeedback = "No supported study files were found."
+            }
+
+            return
+        }
+
         var failures: [String] = []
         var duplicates: [String] = []
         var imported = 0
 
-        for (index, url) in urls.enumerated() {
+        for (index, url) in expandedURLs.enumerated() {
             guard
                 token == activeDocumentImportToken,
                 !Task.isCancelled
@@ -372,7 +412,7 @@ final class StudyStore {
 
             importProgress = ImportProgress(
                 completed: index,
-                total: urls.count,
+                total: expandedURLs.count,
                 currentTitle: url.lastPathComponent
             )
 
@@ -388,13 +428,17 @@ final class StudyStore {
                     return
                 }
 
-                if documents.contains(where: {
-                    $0.title == file.title && $0.text == file.text
-                }) {
-                    duplicates.append(file.title)
-                } else {
-                    documents.append(file)
+                let outcome = try library.add(
+                    document: file,
+                    sourcePath: url.path
+                )
+
+                switch outcome {
+                case .inserted:
                     imported += 1
+
+                case .duplicate:
+                    duplicates.append(file.title)
                 }
             } catch is CancellationError {
                 if token == activeDocumentImportToken {
@@ -418,7 +462,7 @@ final class StudyStore {
 
             importProgress = ImportProgress(
                 completed: index + 1,
-                total: urls.count,
+                total: expandedURLs.count,
                 currentTitle: url.lastPathComponent
             )
         }
@@ -450,10 +494,6 @@ final class StudyStore {
             parts.append(
                 "Could not import \(failures.count) file\(failures.count == 1 ? "" : "s"): \(failures.joined(separator: " "))"
             )
-        }
-
-        if let limit = previewSnapshot.limitError {
-            parts.append(limit)
         }
 
         importFeedback = parts.isEmpty
@@ -542,7 +582,7 @@ final class StudyStore {
             model: cleanedModel
         )
 
-        for section in snapshot.sections {
+        for section in snapshot.sessionNotes {
             newSession.notes.append(
                 StudyNote(
                     title: section.title,
@@ -1059,6 +1099,51 @@ final class StudyStore {
 
     // MARK: - AI requests
 
+    private func retrievalReference(
+        for snapshot: StudyReferenceSnapshot,
+        query: String
+    ) throws -> String {
+        let personalBudget = snapshot.documents.isEmpty
+            ? 8_000
+            : 3_500
+        let personalExcerpts = snapshot.personalExcerpts(
+            query: query,
+            limit: 3,
+            maxCharacters: personalBudget
+        )
+
+        var excerpts = personalExcerpts
+
+        if !library.documents.isEmpty {
+            let used = excerpts.reduce(0) {
+                $0 + $1.text.count
+            }
+            let remaining = max(
+                1_000,
+                StudyRetrieval.maximumReferenceCharacters
+                    - used
+                    - 1_200
+            )
+            let libraryExcerpts = try library.search(
+                query: query,
+                limit: StudyRetrieval.maximumExcerptCount,
+                maxCharacters: remaining
+            )
+
+            excerpts.append(contentsOf: libraryExcerpts)
+        }
+
+        let formatted = StudyRetrieval.format(
+            excerpts: excerpts,
+            maxCharacters:
+                StudyRetrieval.maximumReferenceCharacters
+        )
+
+        return formatted.isEmpty
+            ? "No reference excerpts are available for this question."
+            : formatted
+    }
+
     func ask() {
         guard !isThinking else {
             return
@@ -1080,6 +1165,7 @@ final class StudyStore {
         )
 
         let message: String
+        var retrievalQuery = ""
 
         switch selectedMode {
         case .grade:
@@ -1091,6 +1177,7 @@ final class StudyStore {
             message = cleaned.isEmpty
                 ? "Please grade my handwritten work."
                 : cleaned
+            retrievalQuery = cleaned
 
         case .quiz:
             let earlier = StudyOrdering.recentFlashcards(
@@ -1105,6 +1192,7 @@ final class StudyStore {
             Avoid repeating these questions:
             \(earlier)
             """
+            retrievalQuery = earlier
 
         case .explain:
             guard !cleaned.isEmpty else {
@@ -1113,6 +1201,7 @@ final class StudyStore {
             }
 
             message = cleaned
+            retrievalQuery = cleaned
 
         case .feynman:
             guard !cleaned.isEmpty else {
@@ -1125,6 +1214,7 @@ final class StudyStore {
 
             \(cleaned)
             """
+            retrievalQuery = cleaned
 
         }
 
@@ -1149,8 +1239,15 @@ final class StudyStore {
             return
         }
 
-        if let message = snapshot.limitError {
-            errorMessage = message
+        let referenceNotes: String
+
+        do {
+            referenceNotes = try retrievalReference(
+                for: snapshot,
+                query: retrievalQuery
+            )
+        } catch {
+            errorMessage = error.localizedDescription
             return
         }
 
@@ -1163,7 +1260,7 @@ final class StudyStore {
             model: sessionModel,
             system: selectedMode.instructions,
             prompt: message,
-            referenceNotes: snapshot.text,
+            referenceNotes: referenceNotes,
             imageJPEG: image
         )
 
@@ -1195,7 +1292,7 @@ final class StudyStore {
             1,
             (
                 message.count
-                + snapshot.text.count
+                + referenceNotes.count
                 + selectedMode.instructions.count
             ) / 4
         )

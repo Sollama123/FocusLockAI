@@ -24,34 +24,30 @@ final class StudyStoreStartupTests: XCTestCase {
         XCTAssertTrue(try fetchAll(StudySession.self, in: harness.context).isEmpty)
     }
 
-    func testBeginRejectsMaterialsOverCharacterLimit() async throws {
+    func testBeginAllowsMaterialsOverPreviousCharacterLimit() async throws {
         let harness = try makeStoreHarness()
         harness.store.pastedNotes = String(
             repeating: "a",
-            count: StudyReferenceSnapshot.characterLimit
+            count: 120_000
         )
 
-        XCTAssertNotNil(harness.store.materialLimitError)
-        XCTAssertTrue(
-            harness.store.materialLimitError?.contains("exceeds") == true
-        )
+        XCTAssertTrue(harness.store.hasNotes)
+        XCTAssertNil(harness.store.previewSnapshot.validationError)
 
         let started = await harness.store.begin(context: harness.context)
 
-        XCTAssertFalse(started)
-        XCTAssertTrue(
-            harness.store.errorMessage?.contains("100,000-character limit") == true
-        )
-        XCTAssertNil(harness.store.session)
-        XCTAssertEqual(harness.probe.count, 0)
-        XCTAssertTrue(try fetchAll(StudySession.self, in: harness.context).isEmpty)
+        XCTAssertTrue(started)
+        XCTAssertEqual(harness.store.referenceCharacterCount, 120_000)
+        XCTAssertNotNil(harness.store.session)
+        XCTAssertNil(harness.store.errorMessage)
     }
 
     func testBeginRejectsInvalidDurationModelAndCredentials() async throws {
         let harness = try makeStoreHarness()
-        harness.store.documents = [
-            ImportedDocument(title: "Notes", text: "Cells divide.")
-        ]
+        try addTestDocuments(
+            [ImportedDocument(title: "Notes", text: "Cells divide.")],
+            to: harness.store
+        )
 
         // Invalid duration.
         harness.store.durationMinutes = 0
@@ -92,9 +88,10 @@ final class StudyStoreStartupTests: XCTestCase {
         let missing = try makeStoreHarness(
             credentials: { _ in false }
         )
-        missing.store.documents = [
-            ImportedDocument(title: "Notes", text: "Cells divide.")
-        ]
+        try addTestDocuments(
+            [ImportedDocument(title: "Notes", text: "Cells divide.")],
+            to: missing.store
+        )
 
         await assertBegin(false, store: missing.store, context: missing.context)
         XCTAssertEqual(
@@ -109,9 +106,10 @@ final class StudyStoreStartupTests: XCTestCase {
         let failing = try makeStoreHarness(
             credentials: { _ in throw SimulatedKeychainError() }
         )
-        failing.store.documents = [
-            ImportedDocument(title: "Notes", text: "Cells divide.")
-        ]
+        try addTestDocuments(
+            [ImportedDocument(title: "Notes", text: "Cells divide.")],
+            to: failing.store
+        )
 
         await assertBegin(false, store: failing.store, context: failing.context)
         XCTAssertEqual(
@@ -130,10 +128,13 @@ final class StudyStoreStartupTests: XCTestCase {
             }
         )
         harness.store.selectProvider(.ollama)
-        harness.store.documents = [
-            ImportedDocument(title: "Biology", text: "Cells divide."),
-            ImportedDocument(title: "Chemistry", text: "Atoms bond.")
-        ]
+        try addTestDocuments(
+            [
+                ImportedDocument(title: "Biology", text: "Cells divide."),
+                ImportedDocument(title: "Chemistry", text: "Atoms bond.")
+            ],
+            to: harness.store
+        )
         harness.store.pastedNotes = "Pasted note"
         harness.store.durationMinutes = 25
 
@@ -158,12 +159,18 @@ final class StudyStoreStartupTests: XCTestCase {
         XCTAssertNil(session.endedAt)
         XCTAssertEqual(
             session.notes.map(\.title).sorted(),
-            ["Biology", "Chemistry", "Personal Notes"]
+            ["Personal Notes", "Study Library"]
         )
         XCTAssertEqual(
             session.notes.first(where: { $0.title == "Personal Notes" })?.content,
             "Pasted note"
         )
+        let libraryNote = try XCTUnwrap(
+            session.notes.first(where: { $0.title == "Study Library" })
+        )
+        XCTAssertTrue(libraryNote.content.contains("- Biology"))
+        XCTAssertTrue(libraryNote.content.contains("- Chemistry"))
+        XCTAssertFalse(libraryNote.content.contains("Cells divide."))
 
         XCTAssertEqual(harness.store.usageLabel, "~0 tokens · Ollama (localhost)")
         XCTAssertEqual(harness.store.activeModel, "llava")
@@ -216,7 +223,7 @@ final class StudyStoreStartupTests: XCTestCase {
         XCTAssertEqual(persisted.first?.focusedSeconds, 1_500)
         XCTAssertEqual(persisted.first?.provider, "Ollama")
         XCTAssertEqual(persisted.first?.model, "llava")
-        XCTAssertEqual(persisted.first?.notes.count, 3)
+        XCTAssertEqual(persisted.first?.notes.count, 2)
         XCTAssertFalse(
             persisted.first?.notes.contains(where: {
                 $0.content.contains("Changed after start")
@@ -235,9 +242,10 @@ final class StudyStoreStartupTests: XCTestCase {
         probe.error = WindowLockError.noUsableDisplay
 
         let harness = try makeStoreHarness(probe: probe)
-        harness.store.documents = [
-            ImportedDocument(title: "Notes", text: "Cells divide.")
-        ]
+        try addTestDocuments(
+            [ImportedDocument(title: "Notes", text: "Cells divide.")],
+            to: harness.store
+        )
 
         await assertBegin(false, store: harness.store, context: harness.context)
 
@@ -271,9 +279,10 @@ final class StudyStoreStartupTests: XCTestCase {
 
     func testCheckpointsAndScratchpadPersistDuringAndAtEndOfSession() async throws {
         let harness = try makeStoreHarness()
-        harness.store.documents = [
-            ImportedDocument(title: "Notes", text: "Cells divide.")
-        ]
+        try addTestDocuments(
+            [ImportedDocument(title: "Notes", text: "Cells divide.")],
+            to: harness.store
+        )
         harness.store.durationMinutes = 10
 
         // Finishing without an active session is a no-op.
@@ -347,9 +356,10 @@ final class StudyStoreStartupTests: XCTestCase {
 
     func testRetrySummarySaveSucceedsAfterInitialSave() async throws {
         let harness = try makeStoreHarness()
-        harness.store.documents = [
-            ImportedDocument(title: "Notes", text: "Cells divide.")
-        ]
+        try addTestDocuments(
+            [ImportedDocument(title: "Notes", text: "Cells divide.")],
+            to: harness.store
+        )
         await assertBegin(true, store: harness.store, context: harness.context)
 
         harness.store.finishSession(
@@ -426,11 +436,11 @@ final class StudyStoreStartupTests: XCTestCase {
 
         XCTAssertFalse(harness.store.isImportingDocuments)
         XCTAssertNil(harness.store.importProgress)
-        XCTAssertEqual(harness.store.documents.count, 1)
-        XCTAssertEqual(harness.store.documents.first?.title, "notes.txt")
-        XCTAssertEqual(harness.store.documents.first?.text, "Cells divide.")
+        XCTAssertEqual(harness.store.library.documents.count, 1)
+        XCTAssertEqual(harness.store.library.documents.first?.title, "notes.txt")
+        XCTAssertEqual(harness.store.library.documents.first?.format, "TXT")
         XCTAssertTrue(harness.store.hasNotes)
-        XCTAssertEqual(harness.store.referenceCharacterCount, 26)
+        XCTAssertEqual(harness.store.referenceCharacterCount, 13)
 
         let feedback = try XCTUnwrap(harness.store.importFeedback)
 
@@ -444,7 +454,7 @@ final class StudyStoreStartupTests: XCTestCase {
         let secondTask = harness.store.importDocuments([notesURL])
         await secondTask.value
 
-        XCTAssertEqual(harness.store.documents.count, 1)
+        XCTAssertEqual(harness.store.library.documents.count, 1)
         let secondFeedback = try XCTUnwrap(harness.store.importFeedback)
         XCTAssertTrue(secondFeedback.contains("Skipped duplicate: notes.txt."))
         XCTAssertFalse(secondFeedback.contains("Imported"))
@@ -602,9 +612,10 @@ final class StudyStoreStartupTests: XCTestCase {
 
         // Starting a new session after an interruption works normally and does
         // not mutate or resume the interrupted record.
-        harness.store.documents = [
-            ImportedDocument(title: "New", text: "Fresh material")
-        ]
+        try addTestDocuments(
+            [ImportedDocument(title: "New", text: "Fresh material")],
+            to: harness.store
+        )
 
         await assertBegin(true, store: harness.store, context: harness.context)
         XCTAssertNotEqual(harness.store.session?.id, interrupted.id)

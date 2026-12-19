@@ -6,29 +6,105 @@ struct StudyMaterialSection: Equatable, Sendable {
     let content: String
 }
 
-struct StudyReferenceSnapshot: Equatable, Sendable {
-    static let characterLimit = 100_000
+struct StudyReferenceDocument: Equatable, Sendable {
+    let id: Int64
+    let title: String
+    let characterCount: Int
 
-    let sections: [StudyMaterialSection]
-    let text: String
+    init(
+        id: Int64,
+        title: String,
+        characterCount: Int
+    ) {
+        self.id = id
+        self.title = title
+        self.characterCount = characterCount
+    }
+
+    init(
+        libraryDocument: LibraryDocument
+    ) {
+        id = libraryDocument.id
+        title = libraryDocument.title
+        characterCount = libraryDocument.characterCount
+    }
+}
+
+struct StudyReferenceSnapshot: Equatable, Sendable {
+    let documents: [StudyReferenceDocument]
+    let pastedNotes: String
+    let personalChunks: [PersonalNoteChunk]
+
+    init(
+        documents: [StudyReferenceDocument],
+        pastedNotes: String
+    ) {
+        self.documents = documents
+        let trimmedNotes = pastedNotes.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        self.pastedNotes = trimmedNotes
+        personalChunks = PersonalNoteRetrieval.chunks(
+            from: trimmedNotes
+        )
+    }
 
     var characterCount: Int {
-        text.count
+        documents.reduce(0) {
+            $0 + $1.characterCount
+        } + pastedNotes.count
     }
 
     var hasContent: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !documents.isEmpty
+            || !pastedNotes.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).isEmpty
     }
 
-    init(documents: [ImportedDocument], pastedNotes: String) {
-        var sections = documents.map {
-            StudyMaterialSection(title: $0.title, content: $0.text)
+    var validationError: String? {
+        hasContent ? nil : "Add study materials first."
+    }
+
+    var documentIDs: Set<Int64> {
+        Set(documents.map(\.id))
+    }
+
+    var sections: [StudyMaterialSection] {
+        var result: [StudyMaterialSection] = []
+
+        if !documents.isEmpty {
+            var titleLines = documents.prefix(200).map {
+                "- \($0.title)"
+            }
+
+            if documents.count > 200 {
+                titleLines.append(
+                    "- … and \(documents.count - 200) more"
+                )
+            }
+
+            let titles = titleLines.joined(separator: "\n")
+            let noun = documents.count == 1
+                ? "document"
+                : "documents"
+
+            result.append(
+                StudyMaterialSection(
+                    title: "Study Library",
+                    content: """
+                    \(documents.count) \(noun) saved. The tutor retrieves relevant excerpts from these files.
+
+                    \(titles)
+                    """
+                )
+            )
         }
 
         if !pastedNotes.trimmingCharacters(
             in: .whitespacesAndNewlines
         ).isEmpty {
-            sections.append(
+            result.append(
                 StudyMaterialSection(
                     title: "Personal Notes",
                     content: pastedNotes
@@ -36,36 +112,31 @@ struct StudyReferenceSnapshot: Equatable, Sendable {
             )
         }
 
-        self.init(sections: sections)
+        return result
     }
 
-    init(sections: [StudyMaterialSection]) {
-        self.sections = sections
-        text = sections.map {
+    var sessionNotes: [StudyMaterialSection] {
+        sections
+    }
+
+    var text: String {
+        sections.map {
             "# \($0.title)\n\n\($0.content)"
-        }.joined(separator: "\n\n---\n\n")
+        }
+        .joined(separator: "\n\n---\n\n")
     }
 
-    var validationError: String? {
-        if !hasContent {
-            return "Add study materials first."
-        }
-
-        return limitError
-    }
-
-    var limitError: String? {
-        guard characterCount > Self.characterLimit else {
-            return nil
-        }
-
-        let excess = characterCount - Self.characterLimit
-
-        return """
-        Reference material is \(characterCount) characters, which exceeds \
-        the 100,000-character limit by \(excess). Remove or \
-        shorten materials before starting.
-        """
+    func personalExcerpts(
+        query: String,
+        limit: Int = 2,
+        maxCharacters: Int = 3_500
+    ) -> [StudyExcerpt] {
+        PersonalNoteRetrieval.excerpts(
+            from: personalChunks,
+            query: query,
+            limit: limit,
+            maxCharacters: maxCharacters
+        )
     }
 }
 

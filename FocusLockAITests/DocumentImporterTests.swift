@@ -99,7 +99,10 @@ final class DocumentImporterTests: XCTestCase {
     }
 
     func testRejectsUnsupportedAndEmptyDocuments() throws {
-        let unsupportedURL = try write("notes.rtf", contents: "{\\rtf1 Hello}")
+        let unsupportedURL = try write(
+            "slides.key",
+            contents: "not a supported document"
+        )
         let emptyURL = try write("empty.txt", contents: "")
         let whitespaceURL = try write("whitespace.md", contents: "  \n\t  \n")
 

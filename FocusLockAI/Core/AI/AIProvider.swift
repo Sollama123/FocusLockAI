@@ -148,8 +148,10 @@ enum TutorMode: String, CaseIterable, Identifiable {
             Explain concepts clearly using simple language,
             concrete analogies and structured examples.
 
-            Use the provided reference notes as your source.
-            Cite relevant numbered pages as [Page X].
+            Use the provided reference excerpts as your source.
+            Cite sources inline using the supplied source labels,
+            for example [Page 2] or [Slide 4].
+            Do not invent citations.
 
             Explicitly identify information that cannot
             be established from the notes.

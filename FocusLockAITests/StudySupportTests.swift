@@ -5,30 +5,46 @@ import XCTest
 final class StudySupportTests: XCTestCase {
     // MARK: - Reference snapshot
 
-    func testReferenceSnapshotBuildsSectionsAndSkipsBlankPastedNotes() {
+    func testReferenceSnapshotSummarizesLibraryAndSkipsBlankPastedNotes() {
         let snapshot = StudyReferenceSnapshot(
             documents: [
-                ImportedDocument(title: "Biology", text: "Cells divide."),
-                ImportedDocument(title: "Chemistry", text: "Atoms bond.")
+                StudyReferenceDocument(
+                    id: 1,
+                    title: "Biology",
+                    characterCount: 13
+                ),
+                StudyReferenceDocument(
+                    id: 2,
+                    title: "Chemistry",
+                    characterCount: 11
+                )
             ],
             pastedNotes: "  \n\t "
         )
 
-        XCTAssertEqual(snapshot.sections.count, 2)
-        XCTAssertEqual(snapshot.sections[0].title, "Biology")
-        XCTAssertEqual(snapshot.sections[0].content, "Cells divide.")
-        XCTAssertEqual(snapshot.sections[1].title, "Chemistry")
-        XCTAssertEqual(
-            snapshot.text,
-            "# Biology\n\nCells divide.\n\n---\n\n# Chemistry\n\nAtoms bond."
-        )
-        XCTAssertEqual(snapshot.characterCount, snapshot.text.count)
+        XCTAssertEqual(snapshot.characterCount, 24)
         XCTAssertTrue(snapshot.hasContent)
         XCTAssertNil(snapshot.validationError)
-        XCTAssertNil(snapshot.limitError)
+        XCTAssertEqual(snapshot.sections.map(\.title), ["Study Library"])
+        XCTAssertEqual(snapshot.sessionNotes, snapshot.sections)
+        XCTAssertTrue(
+            snapshot.sections[0].content.contains("- Biology")
+        )
+        XCTAssertTrue(
+            snapshot.sections[0].content.contains("- Chemistry")
+        )
+        XCTAssertTrue(
+            snapshot.sections[0].content.contains("tutor retrieves relevant excerpts")
+        )
+        XCTAssertEqual(
+            snapshot.documentIDs,
+            [1, 2]
+        )
+        XCTAssertTrue(snapshot.personalChunks.isEmpty)
+        XCTAssertFalse(snapshot.text.contains("# Biology"))
     }
 
-    func testReferenceSnapshotIncludesPastedNotesAsSection() {
+    func testReferenceSnapshotIncludesPastedNotesAsSectionAndChunks() {
         let snapshot = StudyReferenceSnapshot(
             documents: [],
             pastedNotes: "My own notes."
@@ -43,8 +59,25 @@ final class StudySupportTests: XCTestCase {
                 )
             ]
         )
-        XCTAssertEqual(snapshot.text, "# Personal Notes\n\nMy own notes.")
+        XCTAssertEqual(
+            snapshot.sessionNotes,
+            snapshot.sections
+        )
+        XCTAssertEqual(
+            snapshot.text,
+            "# Personal Notes\n\nMy own notes."
+        )
+        XCTAssertEqual(snapshot.characterCount, "My own notes.".count)
         XCTAssertTrue(snapshot.hasContent)
+        XCTAssertEqual(snapshot.personalChunks.count, 1)
+        XCTAssertEqual(snapshot.personalChunks[0].text, "My own notes.")
+
+        let excerpts = snapshot.personalExcerpts(
+            query: "What do my own notes say?"
+        )
+        XCTAssertEqual(excerpts.count, 1)
+        XCTAssertEqual(excerpts[0].title, "Personal Notes")
+        XCTAssertEqual(excerpts[0].text, "My own notes.")
     }
 
     func testReferenceSnapshotRejectsEmptyMaterials() {
@@ -54,56 +87,29 @@ final class StudySupportTests: XCTestCase {
         )
 
         XCTAssertFalse(snapshot.hasContent)
-        XCTAssertFalse(snapshot.text.contains("Personal Notes"))
+        XCTAssertTrue(snapshot.sections.isEmpty)
+        XCTAssertTrue(snapshot.text.isEmpty)
         XCTAssertEqual(
             snapshot.validationError,
             "Add study materials first."
         )
-        XCTAssertNil(snapshot.limitError)
+        XCTAssertTrue(snapshot.personalChunks.isEmpty)
     }
 
-    func testReferenceSnapshotEnforcesExactCharacterLimit() {
-        // "# T\n\n" contributes five characters.
-        let headerLength = "# T\n\n".count
-        let exact = StudyReferenceSnapshot(
-            sections: [
-                StudyMaterialSection(
-                    title: "T",
-                    content: String(
-                        repeating: "a",
-                        count: StudyReferenceSnapshot.characterLimit - headerLength
-                    )
-                )
-            ]
+    func testReferenceSnapshotHasNoLegacyCharacterLimit() {
+        let notes = String(repeating: "a", count: 120_000)
+        let snapshot = StudyReferenceSnapshot(
+            documents: [],
+            pastedNotes: notes
         )
 
-        XCTAssertEqual(
-            exact.characterCount,
-            StudyReferenceSnapshot.characterLimit
-        )
-        XCTAssertNil(exact.limitError)
-        XCTAssertNil(exact.validationError)
-
-        let over = StudyReferenceSnapshot(
-            sections: [
-                StudyMaterialSection(
-                    title: "T",
-                    content: String(
-                        repeating: "a",
-                        count: StudyReferenceSnapshot.characterLimit - headerLength + 1
-                    )
-                )
-            ]
-        )
-
-        XCTAssertEqual(
-            over.characterCount,
-            StudyReferenceSnapshot.characterLimit + 1
-        )
-        XCTAssertNotNil(over.validationError)
-        XCTAssertTrue(
-            over.limitError?.contains("100,000-character limit by 1") == true
-        )
+        XCTAssertTrue(snapshot.hasContent)
+        XCTAssertNil(snapshot.validationError)
+        XCTAssertEqual(snapshot.characterCount, 120_000)
+        XCTAssertGreaterThan(snapshot.personalChunks.count, 1)
+        XCTAssertFalse(snapshot.personalChunks.contains {
+            $0.text.count > DocumentChunker.maximumChunkCharacters
+        })
     }
 
     // MARK: - Ordering & analytics
