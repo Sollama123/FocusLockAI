@@ -63,6 +63,10 @@ struct TutorView: View {
 
                     if store.isThinking {
                         thinkingView
+
+                        if !store.streamingResponse.isEmpty {
+                            streamingPreview
+                        }
                     }
                 }
                 .padding(.vertical, 24)
@@ -163,6 +167,28 @@ struct TutorView: View {
             )
             .foregroundStyle(FL.secondaryText)
 
+            if store.isImportingImage {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+
+                    Text("Preparing image…")
+                        .font(.caption)
+                        .foregroundStyle(FL.secondaryText)
+
+                    Spacer()
+
+                    Button("Cancel") {
+                        store.cancelImageImport()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.caption)
+                    .foregroundStyle(FL.muted)
+                }
+                .padding(12)
+                .flSurface(radius: 10)
+            }
+
             if let data = store.workImage,
                let image = NSImage(data: data) {
 
@@ -183,14 +209,14 @@ struct TutorView: View {
                         )
 
                     Button {
-                        store.workImage = nil
-                        store.response = ""
+                        store.removeWorkImage()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 21))
                     }
                     .buttonStyle(.plain)
                     .padding(12)
+                    .help("Remove image and clear stale grading feedback")
                 }
 
             } else {
@@ -213,10 +239,12 @@ struct TutorView: View {
                         Button("Choose photo") {
                             showImagePicker = true
                         }
+                        .disabled(store.isImportingImage)
 
                         Button("Paste image") {
                             store.pasteImage()
                         }
+                        .disabled(store.isImportingImage)
                     }
                     .buttonStyle(.bordered)
                 }
@@ -458,24 +486,15 @@ struct TutorView: View {
                     Image(systemName: "doc.on.doc")
                 }
                 .buttonStyle(IconButtonStyle())
+                .help("Copy feedback as Markdown")
             }
 
-            Text(
-                (try? AttributedString(
-                    markdown: store.response,
-                    options: .init(
-                        interpretedSyntax:
-                            .inlineOnlyPreservingWhitespace
-                    )
-                )) ?? AttributedString(store.response)
-            )
-            .font(.system(size: 15))
-            .lineSpacing(6)
-            .textSelection(.enabled)
-            .frame(
-                maxWidth: .infinity,
-                alignment: .leading
-            )
+            MarkdownFeedbackView(text: store.response)
+                .textSelection(.enabled)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
         }
         .padding(18)
         .background(
@@ -484,6 +503,33 @@ struct TutorView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14)
+                .stroke(FL.border)
+        )
+    }
+
+    private var streamingPreview: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Receiving response…")
+                .font(.caption)
+                .foregroundStyle(FL.muted)
+
+            Text(store.streamingResponse)
+                .font(.system(size: 14))
+                .foregroundStyle(FL.secondaryText)
+                .lineSpacing(5)
+                .textSelection(.enabled)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
+        }
+        .padding(14)
+        .background(
+            FL.canvas,
+            in: RoundedRectangle(cornerRadius: 12)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
                 .stroke(FL.border)
         )
     }
@@ -529,6 +575,25 @@ struct TutorView: View {
 
     private var composer: some View {
         VStack(spacing: 10) {
+            if !store.isThinking,
+               let recoverable = store.recoverablePrompt,
+               !recoverable.isEmpty {
+                HStack(spacing: 10) {
+                    Text("Your previous prompt wasn't sent.")
+                        .font(.caption)
+                        .foregroundStyle(FL.muted)
+
+                    Spacer()
+
+                    Button("Restore prompt") {
+                        store.restoreRecoverablePrompt()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.caption)
+                    .foregroundStyle(FL.accentLight)
+                }
+            }
+
             ZStack(alignment: .topLeading) {
                 if store.prompt.isEmpty {
                     Text(placeholder)
@@ -597,8 +662,6 @@ struct InteractiveQuestionView: View {
     let question: StudyQuestion
 
     @Bindable var store: StudyStore
-
-    @State private var confidence = 0
 
     private let letters = ["A", "B", "C", "D"]
 
@@ -701,12 +764,7 @@ struct InteractiveQuestionView: View {
                             ]
 
                             Button {
-                                confidence = value
-
-                                store.session?
-                                    .flashcards.last?
-                                    .confidence = value
-
+                                store.setConfidence(value)
                             } label: {
                                 Text(labels[value - 1])
                                     .font(.caption)
@@ -715,7 +773,7 @@ struct InteractiveQuestionView: View {
                                     )
                                     .padding(.vertical, 10)
                                     .background(
-                                        confidence == value
+                                        store.currentConfidence == value
                                             ? FL.accent.opacity(0.25)
                                             : FL.elevated,
                                         in: RoundedRectangle(
@@ -729,7 +787,6 @@ struct InteractiveQuestionView: View {
                 }
 
                 Button {
-                    confidence = 0
                     store.ask()
                 } label: {
                     Label(
@@ -738,6 +795,7 @@ struct InteractiveQuestionView: View {
                     )
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .disabled(store.isThinking)
             }
         }
     }
@@ -813,5 +871,118 @@ struct InteractiveQuestionView: View {
         }
         .buttonStyle(.plain)
         .disabled(selected != nil)
+    }
+}
+
+struct MarkdownFeedbackView: View {
+    let text: String
+
+    @State private var blocks: [MarkdownBlock] = []
+
+    var body: some View {
+        VStack(
+            alignment: .leading,
+            spacing: 12
+        ) {
+            if blocks.isEmpty {
+                Text(text)
+                    .font(.system(size: 15))
+                    .lineSpacing(6)
+                    .frame(
+                        maxWidth: .infinity,
+                        alignment: .leading
+                    )
+            } else {
+                ForEach(
+                    Array(blocks.enumerated()),
+                    id: \.offset
+                ) { _, block in
+                    blockView(block)
+                }
+            }
+        }
+        .task(id: text) {
+            blocks = MarkdownBlockParser.parse(text)
+        }
+    }
+
+    @ViewBuilder
+    private func blockView(
+        _ block: MarkdownBlock
+    ) -> some View {
+        switch block {
+        case .heading(let level, let text):
+            inlineText(text)
+                .font(
+                    .system(
+                        size: level == 1 ? 22 : (level == 2 ? 19 : 16),
+                        weight: .semibold
+                    )
+                )
+                .padding(.top, level <= 2 ? 4 : 0)
+
+        case .paragraph(let text):
+            inlineText(text)
+                .font(.system(size: 15))
+                .lineSpacing(6)
+
+        case .bullets(let items):
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•")
+                            .foregroundStyle(FL.accentLight)
+
+                        inlineText(item)
+                            .font(.system(size: 15))
+                            .lineSpacing(5)
+                    }
+                }
+            }
+
+        case .numbered(let items):
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(index + 1).")
+                            .monospacedDigit()
+                            .foregroundStyle(FL.accentLight)
+
+                        inlineText(item)
+                            .font(.system(size: 15))
+                            .lineSpacing(5)
+                    }
+                }
+            }
+
+        case .codeBlock(let code):
+            Text(code)
+                .font(.system(size: 12.5, design: .monospaced))
+                .textSelection(.enabled)
+                .padding(11)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
+                .background(
+                    FL.elevated,
+                    in: RoundedRectangle(cornerRadius: 8)
+                )
+        }
+    }
+
+    private func inlineText(
+        _ value: String
+    ) -> Text {
+        if let attributed = try? AttributedString(
+            markdown: value,
+            options: .init(
+                interpretedSyntax: .inlineOnlyPreservingWhitespace
+            )
+        ) {
+            return Text(attributed)
+        }
+
+        return Text(value)
     }
 }

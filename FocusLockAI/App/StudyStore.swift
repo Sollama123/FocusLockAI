@@ -3,16 +3,53 @@ import SwiftData
 import Observation
 import AppKit
 
+struct TutorModeState: Equatable {
+    var draft = ""
+    var completedResponse = ""
+    var question: StudyQuestion?
+    var selectedAnswer: Int?
+    var currentFlashcardID: UUID?
+    var reportedConfidence = 0
+    var workImage: Data?
+    var recoverablePrompt: String?
+}
+
+struct ImportProgress: Equatable {
+    let completed: Int
+    let total: Int
+    let currentTitle: String?
+}
+
 @MainActor
 @Observable
 final class StudyStore {
     let lock = WindowLockManager()
 
+    @ObservationIgnored
+    private let aiService: AIService
+
+    @ObservationIgnored
+    private let preferences: AppPreferences
+
+    @ObservationIgnored
+    private let credentialExists:
+        @Sendable (String) async throws -> Bool
+
+    @ObservationIgnored
+    private let presentWorkspace:
+        (StudyStore, ModelContext) throws -> Void
+
     var documents: [ImportedDocument] = []
 
     var pastedNotes = ""
 
-    var durationMinutes = 50
+    var durationMinutes = 50 {
+        didSet {
+            if durationMinutes != oldValue {
+                preferences.saveDuration(durationMinutes)
+            }
+        }
+    }
 
     var provider: AIProvider = .openAI
 
@@ -20,19 +57,21 @@ final class StudyStore {
 
     var mode: TutorMode = .grade
 
-    var prompt = ""
-
-    var response = ""
-
-    var workImage: Data?
+    var modeStates: [TutorMode: TutorModeState] = [:]
 
     var isThinking = false
 
-    var question: StudyQuestion?
+    var streamingResponse = ""
 
-    var selectedAnswer: Int?
+    private(set) var activeRequestMode: TutorMode?
 
-    var scratchpad = ""
+    var scratchpad = "" {
+        didSet {
+            if scratchpad != oldValue {
+                scheduleScratchpadCheckpoint()
+            }
+        }
+    }
 
     var showScratchpad = false
 
@@ -40,10 +79,36 @@ final class StudyStore {
 
     var summary: StudySession?
 
+    var summarySaved = false
+
+    var summarySaveError: String?
+
     var errorMessage: String?
 
+    var importFeedback: String?
+
+    var isImportingDocuments = false
+
+    var importProgress: ImportProgress?
+
+    var isImportingImage = false
+
+    private(set) var isStarting = false
+
+    var checkpointSaveFailed = false
+
     var estimatedInputTokens = 0
+
     var estimatedOutputTokens = 0
+
+    @ObservationIgnored
+    private var referenceSnapshot: StudyReferenceSnapshot?
+
+    @ObservationIgnored
+    private var sessionContext: ModelContext?
+
+    @ObservationIgnored
+    private var summaryContext: ModelContext?
 
     @ObservationIgnored
     private var currentTask: Task<Void, Never>?
@@ -51,168 +116,437 @@ final class StudyStore {
     @ObservationIgnored
     private var requestID = UUID()
 
-    var referenceText: String {
-        var sections = documents.map {
-            "# \($0.title)\n\n\($0.text)"
-        }
+    @ObservationIgnored
+    private var activeRequestPrompt: String?
 
-        if !pastedNotes.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        ).isEmpty {
-            sections.append(
-                "# Personal Notes\n\n\(pastedNotes)"
+    @ObservationIgnored
+    private var imageRevision = UUID()
+
+    @ObservationIgnored
+    private var activeImageToken: UUID?
+
+    @ObservationIgnored
+    private var imageImportTask: Task<Void, Never>?
+
+    @ObservationIgnored
+    private var documentImportTask: Task<Void, Never>?
+
+    @ObservationIgnored
+    private var activeDocumentImportToken: UUID?
+
+    @ObservationIgnored
+    private var focusCheckpointTask: Task<Void, Never>?
+
+    @ObservationIgnored
+    private var scratchpadCheckpointTask: Task<Void, Never>?
+
+    init(
+        aiService: AIService = StreamingAIService.shared,
+        preferences: AppPreferences = AppPreferences(),
+        credentialExists: @escaping @Sendable (String) async throws -> Bool = {
+            try KeychainHelper.shared.contains(account: $0)
+        },
+        presentWorkspace: ((StudyStore, ModelContext) throws -> Void)? = nil
+    ) {
+        self.aiService = aiService
+        self.preferences = preferences
+        self.credentialExists = credentialExists
+
+        let loadedProvider = preferences.loadProvider()
+        provider = loadedProvider
+        model = preferences.loadModel(for: loadedProvider)
+        durationMinutes = preferences.loadDuration()
+
+        modeStates = Dictionary(
+            uniqueKeysWithValues: TutorMode.allCases.map {
+                ($0, TutorModeState())
+            }
+        )
+
+        self.presentWorkspace = presentWorkspace ?? { store, context in
+            try store.lock.start(
+                duration: store.session?.plannedSeconds ?? 0,
+                content: {
+                    LockedWorkspaceView(store: store)
+                        .modelContext(context)
+                },
+                onWorkspaceShortcut: { shortcut in
+                    store.handleWorkspaceShortcut(shortcut)
+                },
+                onFinish: { [weak store] completed, focused in
+                    guard let store else {
+                        return
+                    }
+
+                    store.finishSession(
+                        completed: completed,
+                        focused: focused,
+                        context: context
+                    )
+                }
             )
         }
+    }
 
-        return sections.joined(
-            separator: "\n\n---\n\n"
+    // MARK: - Setup-facing state
+
+    var previewSnapshot: StudyReferenceSnapshot {
+        StudyReferenceSnapshot(
+            documents: documents,
+            pastedNotes: pastedNotes
         )
+    }
+
+    var referenceText: String {
+        (referenceSnapshot ?? previewSnapshot).text
+    }
+
+    var referenceCharacterCount: Int {
+        (referenceSnapshot ?? previewSnapshot).characterCount
     }
 
     var hasNotes: Bool {
-        !referenceText.isEmpty
+        (referenceSnapshot ?? previewSnapshot).hasContent
     }
 
-    var estimatedCost: String {
-        let input = Double(estimatedInputTokens)
-        let output = Double(estimatedOutputTokens)
+    var materialLimitError: String? {
+        (referenceSnapshot ?? previewSnapshot).limitError
+    }
 
-        let estimate: Double
+    var modelValidationError: String? {
+        provider.modelIdentifierError(model)
+    }
 
-        switch provider {
-        case .openAI:
-            estimate =
-                (input * 2.50 + output * 10.0)
-                / 1_000_000
+    var activeModel: String {
+        session?.model ?? AIProvider.normalizedModelIdentifier(model)
+    }
 
-        case .anthropic:
-            estimate =
-                (input * 3.0 + output * 15.0)
-                / 1_000_000
+    var usageLabel: String {
+        let activeProvider = session
+            .flatMap { AIProvider(rawValue: $0.provider) }
+            ?? provider
 
-        case .gemini:
-            estimate =
-                (input * 0.30 + output * 2.50)
-                / 1_000_000
-
-        case .ollama:
-            estimate = 0
-        }
-
-        return String(
-            format: "~$%.3f",
-            estimate
+        return UsageEstimator.label(
+            inputTokens: estimatedInputTokens,
+            outputTokens: estimatedOutputTokens,
+            provider: activeProvider
         )
     }
 
-    func selectProvider(
-        _ provider: AIProvider
-    ) {
-        self.provider = provider
-        model = provider.defaultModel
-    }
+    // MARK: - Tutor-facing state
 
-    func importDocuments(
-        _ urls: [URL]
-    ) async {
-        for url in urls {
-            do {
-                let file = try await Task.detached(
-                    priority: .userInitiated
-                ) {
-                    try DocumentImporter.document(
-                        from: url
-                    )
-                }.value
-
-                documents.append(file)
-
-            } catch {
-                errorMessage = error.localizedDescription
+    var prompt: String {
+        get {
+            state(mode).draft
+        }
+        set {
+            updateState(mode) {
+                $0.draft = newValue
             }
         }
     }
 
-    func importImage(
-        _ url: URL
-    ) async {
-        do {
-            workImage = try await Task.detached(
-                priority: .userInitiated
-            ) {
-                try DocumentImporter.image(from: url)
-            }.value
-
-            mode = .grade
-
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+    var response: String {
+        state(mode).completedResponse
     }
 
-    func pasteImage() {
-        do {
-            workImage =
-                try DocumentImporter.clipboardImage()
-
-            mode = .grade
-
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+    var question: StudyQuestion? {
+        state(.quiz).question
     }
 
-    func begin(
-        context: ModelContext
-    ) async {
-        guard !lock.isActive else {
+    var selectedAnswer: Int? {
+        state(.quiz).selectedAnswer
+    }
+
+    var workImage: Data? {
+        state(.grade).workImage
+    }
+
+    var recoverablePrompt: String? {
+        state(mode).recoverablePrompt
+    }
+
+    var currentConfidence: Int {
+        let quizState = state(.quiz)
+
+        guard
+            let cardID = quizState.currentFlashcardID,
+            let card = session?.flashcards.first(where: { $0.id == cardID })
+        else {
+            return quizState.reportedConfidence
+        }
+
+        return card.confidence
+    }
+
+    // MARK: - Preferences
+
+    func selectProvider(
+        _ newProvider: AIProvider
+    ) {
+        guard newProvider != provider else {
             return
         }
 
-        guard hasNotes else {
-            errorMessage = "Add study materials first."
+        preferences.saveModel(model, for: provider)
+        preferences.saveProvider(newProvider)
+
+        provider = newProvider
+        model = preferences.loadModel(for: newProvider)
+    }
+
+    func setModel(
+        _ raw: String
+    ) {
+        model = raw
+        preferences.saveModel(raw, for: provider)
+    }
+
+    func normalizeModelForEditing() {
+        guard modelValidationError == nil else {
             return
         }
 
-        if provider.requiresAPIKey {
+        model = AIProvider.normalizedModelIdentifier(model)
+    }
+
+    // MARK: - Document imports
+
+    @discardableResult
+    func importDocuments(
+        _ urls: [URL]
+    ) -> Task<Void, Never> {
+        documentImportTask?.cancel()
+
+        let token = UUID()
+        activeDocumentImportToken = token
+
+        isImportingDocuments = true
+        importProgress = ImportProgress(
+            completed: 0,
+            total: urls.count,
+            currentTitle: nil
+        )
+        importFeedback = nil
+
+        let task = Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+
+            await self.runDocumentImports(urls, token: token)
+        }
+
+        documentImportTask = task
+        return task
+    }
+
+    func cancelDocumentImports() {
+        guard isImportingDocuments else {
+            return
+        }
+
+        activeDocumentImportToken = nil
+        documentImportTask?.cancel()
+        documentImportTask = nil
+        isImportingDocuments = false
+        importProgress = nil
+        importFeedback = "Import cancelled."
+    }
+
+    private func runDocumentImports(
+        _ urls: [URL],
+        token: UUID
+    ) async {
+        var failures: [String] = []
+        var duplicates: [String] = []
+        var imported = 0
+
+        for (index, url) in urls.enumerated() {
+            guard
+                token == activeDocumentImportToken,
+                !Task.isCancelled
+            else {
+                return
+            }
+
+            importProgress = ImportProgress(
+                completed: index,
+                total: urls.count,
+                currentTitle: url.lastPathComponent
+            )
+
             do {
-                let exists =
-                    try await KeychainHelper.shared.contains(
-                        account: provider.keychainAccount
-                    )
+                let file = try await DocumentImporter.importDocument(
+                    from: url
+                )
 
-                guard exists else {
-                    errorMessage =
-                        "Add your \(provider.rawValue) API key."
+                guard
+                    token == activeDocumentImportToken,
+                    !Task.isCancelled
+                else {
                     return
                 }
 
+                if documents.contains(where: {
+                    $0.title == file.title && $0.text == file.text
+                }) {
+                    duplicates.append(file.title)
+                } else {
+                    documents.append(file)
+                    imported += 1
+                }
+            } catch is CancellationError {
+                if token == activeDocumentImportToken {
+                    activeDocumentImportToken = nil
+                    documentImportTask = nil
+                    isImportingDocuments = false
+                    importProgress = nil
+                    importFeedback = "Import cancelled."
+                }
+
+                return
             } catch {
-                errorMessage = error.localizedDescription
+                failures.append(
+                    "\(url.lastPathComponent): \(error.localizedDescription)"
+                )
+            }
+
+            guard token == activeDocumentImportToken else {
                 return
             }
-        }
 
-        let newSession = StudySession(
-            plannedSeconds: durationMinutes * 60,
-            provider: provider.rawValue,
-            model: model
-        )
-
-        for document in documents {
-            newSession.notes.append(
-                StudyNote(
-                    title: document.title,
-                    content: document.text
-                )
+            importProgress = ImportProgress(
+                completed: index + 1,
+                total: urls.count,
+                currentTitle: url.lastPathComponent
             )
         }
 
-        if !pastedNotes.isEmpty {
+        guard token == activeDocumentImportToken else {
+            return
+        }
+
+        activeDocumentImportToken = nil
+        documentImportTask = nil
+        isImportingDocuments = false
+        importProgress = nil
+
+        var parts: [String] = []
+
+        if imported > 0 {
+            parts.append(
+                "Imported \(imported) file\(imported == 1 ? "" : "s")."
+            )
+        }
+
+        if !duplicates.isEmpty {
+            parts.append(
+                "Skipped duplicate\(duplicates.count == 1 ? "" : "s"): \(duplicates.joined(separator: ", "))."
+            )
+        }
+
+        if !failures.isEmpty {
+            parts.append(
+                "Could not import \(failures.count) file\(failures.count == 1 ? "" : "s"): \(failures.joined(separator: " "))"
+            )
+        }
+
+        if let limit = previewSnapshot.limitError {
+            parts.append(limit)
+        }
+
+        importFeedback = parts.isEmpty
+            ? nil
+            : parts.joined(separator: " ")
+    }
+
+    // MARK: - Session startup
+
+    @discardableResult
+    func begin(
+        context: ModelContext
+    ) async -> Bool {
+        if isStarting {
+            errorMessage = "A focus session is already starting."
+            return false
+        }
+
+        guard !lock.isActive, session == nil else {
+            return false
+        }
+
+        isStarting = true
+
+        defer {
+            isStarting = false
+        }
+
+        errorMessage = nil
+
+        guard (1...240).contains(durationMinutes) else {
+            errorMessage = WindowLockError.invalidDuration.errorDescription
+            return false
+        }
+
+        guard !isImportingDocuments else {
+            errorMessage = "Wait for document imports to finish or cancel them before starting."
+            return false
+        }
+
+        let snapshot = previewSnapshot
+
+        if let message = snapshot.validationError {
+            errorMessage = message
+            return false
+        }
+
+        if let message = modelValidationError {
+            errorMessage = message
+            return false
+        }
+
+        let selectedProvider = provider
+        let cleanedModel = AIProvider.normalizedModelIdentifier(model)
+        let plannedSeconds = durationMinutes * 60
+
+        if selectedProvider.requiresAPIKey {
+            do {
+                let exists = try await credentialExists(
+                    selectedProvider.keychainAccount
+                )
+
+                guard exists else {
+                    errorMessage =
+                        "Add your \(selectedProvider.rawValue) API key in Settings before starting."
+                    return false
+                }
+            } catch {
+                errorMessage =
+                    "Could not check the \(selectedProvider.rawValue) API key in Keychain: \(error.localizedDescription)"
+                return false
+            }
+        }
+
+        guard
+            !lock.isActive,
+            session == nil,
+            !Task.isCancelled
+        else {
+            return false
+        }
+
+        let newSession = StudySession(
+            plannedSeconds: plannedSeconds,
+            provider: selectedProvider.rawValue,
+            model: cleanedModel
+        )
+
+        for section in snapshot.sections {
             newSession.notes.append(
                 StudyNote(
-                    title: "Personal Notes",
-                    content: pastedNotes
+                    title: section.title,
+                    content: section.content
                 )
             )
         }
@@ -223,58 +557,281 @@ final class StudyStore {
             try context.save()
         } catch {
             context.delete(newSession)
-            errorMessage = error.localizedDescription
+            try? context.save()
+            errorMessage =
+                "Could not save the session before starting: \(error.localizedDescription)"
+            return false
+        }
+
+        resetSessionScopedState()
+
+        session = newSession
+        sessionContext = context
+        referenceSnapshot = snapshot
+
+        summary = nil
+        summarySaved = false
+        summarySaveError = nil
+        summaryContext = nil
+
+        do {
+            try presentWorkspace(self, context)
+        } catch {
+            context.delete(newSession)
+            try? context.save()
+
+            session = nil
+            sessionContext = nil
+            referenceSnapshot = nil
+
+            cancelSessionTasks()
+
+            errorMessage = (error as? LocalizedError)?
+                .errorDescription
+                ?? error.localizedDescription
+
+            return false
+        }
+
+        startCheckpointTask()
+        errorMessage = nil
+        return true
+    }
+
+    // MARK: - Session finish and save recovery
+
+    func finishSession(
+        completed: Bool,
+        focused: Int,
+        context: ModelContext
+    ) {
+        guard let current = session else {
             return
         }
 
-        session = newSession
+        let resolvedContext = sessionContext ?? context
+        let boundedFocused = min(
+            current.plannedSeconds,
+            max(0, focused)
+        )
 
-        summary = nil
+        cancelRequest()
+        cancelSessionTasks()
 
-        prompt = ""
-        response = ""
+        current.completed = completed
+        current.focusedSeconds = boundedFocused
+        current.endedAt = Date()
+        current.scratchpad = scratchpad
+
+        session = nil
+        sessionContext = nil
+        referenceSnapshot = nil
+        showScratchpad = false
+        checkpointSaveFailed = false
+
+        summarySaved = false
+        summarySaveError = nil
+
+        do {
+            try resolvedContext.save()
+            summarySaved = true
+        } catch {
+            summarySaveError = error.localizedDescription
+            checkpointSaveFailed = true
+        }
+
+        summary = current
+        summaryContext = resolvedContext
+
         scratchpad = ""
+    }
 
-        workImage = nil
-        question = nil
-        selectedAnswer = nil
+    func retrySummarySave() {
+        guard
+            let summary,
+            let context = summaryContext
+        else {
+            summarySaveError = "Session save data is unavailable."
+            summarySaved = false
+            return
+        }
 
-        estimatedInputTokens = 0
-        estimatedOutputTokens = 0
+        do {
+            try context.save()
+            summarySaved = true
+            summarySaveError = nil
+        } catch {
+            summarySaved = false
+            summarySaveError = error.localizedDescription
+        }
 
-        mode = .grade
+        _ = summary
+    }
 
-        lock.start(
-            duration: durationMinutes * 60
-        ) {
-            LockedWorkspaceView(store: self)
-                .modelContext(context)
+    func dismissSummary() {
+        summary = nil
+        summaryContext = nil
+        summarySaved = false
+        summarySaveError = nil
+    }
 
-        } onFinish: { [weak self] completed, focused in
+    // MARK: - Incremental persistence
 
-            guard let self else {
+    private func startCheckpointTask() {
+        focusCheckpointTask?.cancel()
+
+        let task = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(
+                        nanoseconds: 20_000_000_000
+                    )
+                } catch {
+                    return
+                }
+
+                guard let self, !Task.isCancelled else {
+                    return
+                }
+
+                guard self.session != nil else {
+                    return
+                }
+
+                self.checkpointFocusedTime(
+                    self.lock.focusedSeconds
+                )
+            }
+        }
+
+        focusCheckpointTask = task
+    }
+
+    func checkpointFocusedTime(
+        _ focusedSeconds: Int
+    ) {
+        guard let session else {
+            return
+        }
+
+        let bounded = min(
+            session.plannedSeconds,
+            max(0, focusedSeconds)
+        )
+
+        guard bounded != session.focusedSeconds else {
+            return
+        }
+
+        session.focusedSeconds = bounded
+        saveSessionCheckpoint()
+    }
+
+    private func scheduleScratchpadCheckpoint() {
+        scratchpadCheckpointTask?.cancel()
+
+        guard
+            session != nil,
+            sessionContext != nil
+        else {
+            return
+        }
+
+        let task = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(
+                    nanoseconds: 1_200_000_000
+                )
+            } catch {
                 return
             }
 
-            self.cancelRequest()
-
-            newSession.completed = completed
-            newSession.focusedSeconds = focused
-            newSession.endedAt = Date()
-            newSession.scratchpad = self.scratchpad
-
-            do {
-                try context.save()
-            } catch {
-                self.errorMessage =
-                    error.localizedDescription
+            guard let self, !Task.isCancelled else {
+                return
             }
 
-            self.showScratchpad = false
-
-            self.session = nil
-            self.summary = newSession
+            self.flushScratchpadCheckpoint()
         }
+
+        scratchpadCheckpointTask = task
+    }
+
+    func flushScratchpadCheckpoint() {
+        guard
+            let session,
+            sessionContext != nil,
+            session.scratchpad != scratchpad
+        else {
+            return
+        }
+
+        session.scratchpad = scratchpad
+        saveSessionCheckpoint()
+    }
+
+    private func saveSessionCheckpoint() {
+        guard let context = sessionContext else {
+            return
+        }
+
+        do {
+            try context.save()
+            checkpointSaveFailed = false
+        } catch {
+            checkpointSaveFailed = true
+        }
+    }
+
+    private func cancelSessionTasks() {
+        focusCheckpointTask?.cancel()
+        focusCheckpointTask = nil
+
+        scratchpadCheckpointTask?.cancel()
+        scratchpadCheckpointTask = nil
+
+        cancelImageImport()
+    }
+
+    private func resetSessionScopedState() {
+        requestID = UUID()
+        currentTask?.cancel()
+        currentTask = nil
+        activeRequestMode = nil
+        activeRequestPrompt = nil
+        isThinking = false
+        streamingResponse = ""
+
+        mode = .grade
+        modeStates = Dictionary(
+            uniqueKeysWithValues: TutorMode.allCases.map {
+                ($0, TutorModeState())
+            }
+        )
+
+        showScratchpad = false
+        scratchpad = ""
+        estimatedInputTokens = 0
+        estimatedOutputTokens = 0
+        checkpointSaveFailed = false
+        imageRevision = UUID()
+        cancelImageImport()
+    }
+
+    // MARK: - Tutor mode state
+
+    private func state(
+        _ mode: TutorMode
+    ) -> TutorModeState {
+        modeStates[mode] ?? TutorModeState()
+    }
+
+    private func updateState(
+        _ mode: TutorMode,
+        _ mutate: (inout TutorModeState) -> Void
+    ) {
+        var current = modeStates[mode] ?? TutorModeState()
+        mutate(&current)
+        modeStates[mode] = current
     }
 
     func switchMode(
@@ -284,33 +841,241 @@ final class StudyStore {
             return
         }
 
-        cancelRequest()
+        if isThinking {
+            cancelRequest()
+        }
 
         mode = newMode
-
-        response = ""
-        prompt = ""
-        question = nil
-        selectedAnswer = nil
     }
 
-    func cancelRequest() {
-        requestID = UUID()
+    // MARK: - Image lifecycle
 
+    func importImage(
+        _ url: URL
+    ) async {
+        await startImageImport {
+            try await DocumentImporter.importImage(from: url)
+        }
+    }
+
+    func pasteImage() {
+        let rawData: Data
+
+        do {
+            rawData = try DocumentImporter.clipboardImageData()
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+
+        if mode != .grade {
+            switchMode(.grade)
+        }
+
+        Task { @MainActor [weak self] in
+            await self?.startImageImport {
+                try await DocumentImporter.normalizedImage(
+                    from: rawData
+                )
+            }
+        }
+    }
+
+    func setWorkImage(
+        _ data: Data
+    ) {
+        cancelImageImport()
+        replaceWorkImage(with: data)
+    }
+
+    func removeWorkImage() {
+        cancelImageImport()
+        replaceWorkImage(with: nil)
+    }
+
+    func cancelImageImport() {
+        activeImageToken = nil
+        imageImportTask?.cancel()
+        imageImportTask = nil
+        isImportingImage = false
+    }
+
+    private func startImageImport(
+        _ operation: @escaping @Sendable () async throws -> Data
+    ) async {
+        let token = UUID()
+
+        activeImageToken = token
+        imageImportTask?.cancel()
+        isImportingImage = true
+
+        let task = Task { @MainActor [weak self] in
+            do {
+                let data = try await operation()
+
+                guard
+                    let self,
+                    !Task.isCancelled,
+                    self.activeImageToken == token,
+                    self.session != nil
+                else {
+                    return
+                }
+
+                self.activeImageToken = nil
+                self.imageImportTask = nil
+                self.isImportingImage = false
+                self.replaceWorkImage(with: data)
+            } catch is CancellationError {
+                guard let self, self.activeImageToken == token else {
+                    return
+                }
+
+                self.activeImageToken = nil
+                self.imageImportTask = nil
+                self.isImportingImage = false
+            } catch {
+                guard
+                    let self,
+                    self.activeImageToken == token,
+                    self.session != nil
+                else {
+                    return
+                }
+
+                self.activeImageToken = nil
+                self.imageImportTask = nil
+                self.isImportingImage = false
+
+                if !Task.isCancelled {
+                    self.errorMessage = error.localizedDescription
+                }
+            }
+        }
+
+        imageImportTask = task
+        await task.value
+    }
+
+    private func replaceWorkImage(
+        with data: Data?
+    ) {
+        cancelGradeRequestIfNeeded()
+        imageRevision = UUID()
+
+        updateState(.grade) {
+            $0.workImage = data
+            $0.completedResponse = ""
+        }
+    }
+
+    private func cancelGradeRequestIfNeeded() {
+        if isThinking, activeRequestMode == .grade {
+            cancelRequest()
+        }
+    }
+
+    // MARK: - Prompt handling
+
+    func cancelRequest() {
+        let wasActive = isThinking
+        let canceledMode = activeRequestMode
+        let submittedPrompt = activeRequestPrompt
+
+        requestID = UUID()
         currentTask?.cancel()
         currentTask = nil
 
         isThinking = false
+        activeRequestMode = nil
+        activeRequestPrompt = nil
+        streamingResponse = ""
+
+        if wasActive, let canceledMode {
+            restorePromptAfterFailure(
+                mode: canceledMode,
+                submittedPrompt: submittedPrompt
+            )
+        }
     }
+
+    func restoreRecoverablePrompt() {
+        let currentMode = mode
+
+        guard
+            let saved = state(currentMode).recoverablePrompt
+        else {
+            return
+        }
+
+        updateState(currentMode) {
+            $0.draft = saved
+            $0.recoverablePrompt = nil
+        }
+    }
+
+    private func restorePromptAfterFailure(
+        mode: TutorMode,
+        submittedPrompt: String?
+    ) {
+        guard let submittedPrompt else {
+            return
+        }
+
+        let currentDraft = state(mode).draft
+
+        if currentDraft.isEmpty {
+            updateState(mode) {
+                $0.draft = submittedPrompt
+                $0.recoverablePrompt = nil
+            }
+        } else if currentDraft != submittedPrompt {
+            updateState(mode) {
+                $0.recoverablePrompt = submittedPrompt
+            }
+        }
+    }
+
+    private func finalizePromptAfterSuccess(
+        mode: TutorMode,
+        submittedPrompt: String?
+    ) {
+        guard let submittedPrompt else {
+            return
+        }
+
+        let currentDraft = state(mode).draft
+
+        updateState(mode) {
+            if $0.draft == submittedPrompt {
+                $0.draft = ""
+            }
+
+            $0.recoverablePrompt = nil
+        }
+
+        _ = currentDraft
+    }
+
+    // MARK: - AI requests
 
     func ask() {
         guard !isThinking else {
             return
         }
 
-        let selectedMode = mode
+        guard
+            let session,
+            let snapshot = referenceSnapshot
+        else {
+            errorMessage = "Start a focus session before asking the tutor."
+            return
+        }
 
-        let cleaned = prompt.trimmingCharacters(
+        let selectedMode = mode
+        let currentState = state(selectedMode)
+        let rawDraft = currentState.draft
+        let cleaned = rawDraft.trimmingCharacters(
             in: .whitespacesAndNewlines
         )
 
@@ -318,9 +1083,8 @@ final class StudyStore {
 
         switch selectedMode {
         case .grade:
-            guard workImage != nil else {
-                errorMessage =
-                    "Add a photo of your work first."
+            guard currentState.workImage != nil else {
+                errorMessage = "Add a photo of your work first."
                 return
             }
 
@@ -329,10 +1093,12 @@ final class StudyStore {
                 : cleaned
 
         case .quiz:
-            let earlier = session?.flashcards
-                .suffix(5)
-                .map(\.front)
-                .joined(separator: "\n") ?? ""
+            let earlier = StudyOrdering.recentFlashcards(
+                from: session.flashcards,
+                limit: 5
+            )
+            .map(\.front)
+            .joined(separator: "\n")
 
             message = """
             Create a new question.
@@ -342,6 +1108,7 @@ final class StudyStore {
 
         case .explain:
             guard !cleaned.isEmpty else {
+                errorMessage = "Write a question about your notes first."
                 return
             }
 
@@ -349,6 +1116,7 @@ final class StudyStore {
 
         case .feynman:
             guard !cleaned.isEmpty else {
+                errorMessage = "Write your explanation from memory first."
                 return
             }
 
@@ -360,50 +1128,74 @@ final class StudyStore {
 
         }
 
-        let notes = referenceText
+        guard
+            let sessionProvider = AIProvider(
+                rawValue: session.provider
+            )
+        else {
+            errorMessage = "The session provider is unavailable."
+            return
+        }
 
-        guard notes.count <= 100_000 else {
-            errorMessage = """
-            This session contains over 100,000 characters. \
-            Reduce the reference material for this version.
-            """
+        let sessionModel: String
 
+        do {
+            sessionModel = try AIProvider.validatedModelIdentifier(
+                session.model,
+                for: sessionProvider
+            )
+        } catch {
+            errorMessage = AIError.invalidModel.errorDescription
+            return
+        }
+
+        if let message = snapshot.limitError {
+            errorMessage = message
             return
         }
 
         let image = selectedMode == .grade
-            ? workImage
+            ? currentState.workImage
             : nil
 
         let input = AIRequest(
-            provider: provider,
-            model: model,
+            provider: sessionProvider,
+            model: sessionModel,
             system: selectedMode.instructions,
             prompt: message,
-            referenceNotes: notes,
+            referenceNotes: snapshot.text,
             imageJPEG: image
         )
 
-        prompt = ""
-        response = ""
-
-        selectedAnswer = nil
-
-        if selectedMode == .quiz {
-            question = nil
-        }
-
-        isThinking = true
-
         let id = UUID()
+        let submittedPrompt = selectedMode == .quiz
+            ? nil
+            : rawDraft
+        let sessionID = session.id
+        let revisionAtStart = imageRevision
 
         requestID = id
+        activeRequestPrompt = submittedPrompt
+        activeRequestMode = selectedMode
+        isThinking = true
+        streamingResponse = ""
+
+        updateState(selectedMode) {
+            $0.completedResponse = ""
+
+            if selectedMode == .quiz {
+                $0.question = nil
+                $0.selectedAnswer = nil
+                $0.currentFlashcardID = nil
+                $0.reportedConfidence = 0
+            }
+        }
 
         estimatedInputTokens += max(
             1,
             (
                 message.count
-                + notes.count
+                + snapshot.text.count
                 + selectedMode.instructions.count
             ) / 4
         )
@@ -412,7 +1204,7 @@ final class StudyStore {
             estimatedInputTokens += 1_000
         }
 
-        currentTask = Task { [weak self] in
+        currentTask = Task { @MainActor [weak self] in
             guard let self else {
                 return
             }
@@ -421,123 +1213,168 @@ final class StudyStore {
                 if self.requestID == id {
                     self.isThinking = false
                     self.currentTask = nil
+                    self.activeRequestMode = nil
+                    self.activeRequestPrompt = nil
+                    self.streamingResponse = ""
                 }
             }
 
             do {
-                let stream =
-                    StreamingAIService.shared.stream(
-                        input
-                    )
-
-                for try await fragment in stream {
+                for try await fragment in self.aiService.stream(input) {
                     try Task.checkCancellation()
 
-                    guard self.requestID == id else {
+                    guard
+                        self.requestID == id,
+                        self.activeRequestMode == selectedMode
+                    else {
                         return
                     }
 
-                    self.response += fragment
+                    self.streamingResponse += fragment
                 }
 
-                guard self.requestID == id else {
+                try Task.checkCancellation()
+
+                guard
+                    self.requestID == id,
+                    self.activeRequestMode == selectedMode
+                else {
                     return
+                }
+
+                let fullResponse = self.streamingResponse
+
+                guard !fullResponse.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty else {
+                    throw AIError.emptyResponse
+                }
+
+                guard
+                    let currentSession = self.session,
+                    currentSession.id == sessionID
+                else {
+                    return
+                }
+
+                switch selectedMode {
+                case .quiz:
+                    let decoded = try QuizDecoder.decode(
+                        fullResponse
+                    )
+
+                    self.updateState(.quiz) {
+                        $0.question = decoded
+                        $0.selectedAnswer = nil
+                        $0.currentFlashcardID = nil
+                        $0.reportedConfidence = 0
+                        $0.completedResponse = ""
+                    }
+
+                case .grade:
+                    guard
+                        let image,
+                        self.state(.grade).workImage == image,
+                        self.imageRevision == revisionAtStart
+                    else {
+                        return
+                    }
+
+                    self.updateState(.grade) {
+                        $0.completedResponse = fullResponse
+                    }
+
+                    let submission = WorkSubmission(
+                        imageData: image,
+                        feedback: fullResponse
+                    )
+
+                    currentSession.submissions.append(submission)
+                    self.saveSessionCheckpoint()
+
+                case .explain, .feynman:
+                    self.updateState(selectedMode) {
+                        $0.completedResponse = fullResponse
+                    }
                 }
 
                 self.estimatedOutputTokens += max(
                     1,
-                    self.response.count / 4
+                    fullResponse.count / 4
                 )
 
-                if selectedMode == .quiz {
-                    try self.decodeQuestion(
-                        self.response
-                    )
-                }
-
-                if selectedMode == .grade {
-                    let submission = WorkSubmission(
-                        imageData: image,
-                        feedback: self.response
-                    )
-
-                    self.session?.submissions.append(
-                        submission
-                    )
-                }
+                self.finalizePromptAfterSuccess(
+                    mode: selectedMode,
+                    submittedPrompt: submittedPrompt
+                )
 
             } catch is CancellationError {
-                return
+                guard self.requestID == id else {
+                    return
+                }
+
+                self.restorePromptAfterFailure(
+                    mode: selectedMode,
+                    submittedPrompt: submittedPrompt
+                )
 
             } catch {
                 guard self.requestID == id else {
                     return
                 }
 
-                self.errorMessage =
-                    error.localizedDescription
+                self.errorMessage = Self.message(for: error)
+                self.restorePromptAfterFailure(
+                    mode: selectedMode,
+                    submittedPrompt: submittedPrompt
+                )
             }
         }
     }
 
-    private func decodeQuestion(
-        _ text: String
-    ) throws {
-        var cleaned = text
-            .replacingOccurrences(
-                of: "```json",
-                with: ""
-            )
-            .replacingOccurrences(
-                of: "```",
-                with: ""
-            )
-            .trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-
-        if let first = cleaned.firstIndex(of: "{"),
-           let last = cleaned.lastIndex(of: "}"),
-           first < last {
-            cleaned = String(cleaned[first...last])
+    private static func message(
+        for error: Error
+    ) -> String {
+        if let error = error as? QuizDecodingError {
+            return "The quiz question could not be used: \(error.localizedDescription) Choose Generate question to try again."
         }
 
-        let decoded = try JSONDecoder().decode(
-            StudyQuestion.self,
-            from: Data(cleaned.utf8)
-        )
-
-        guard
-            decoded.options.count == 4,
-            decoded.options.indices.contains(
-                decoded.correctIndex
-            )
-        else {
-            throw AIError.invalidResponse
+        if let error = error as? AIError {
+            return error.errorDescription
+                ?? "The AI request failed."
         }
 
-        question = decoded
+        return error.localizedDescription
     }
+
+    // MARK: - Quiz answering
 
     func answer(
         _ index: Int
     ) {
+        guard mode == .quiz else {
+            return
+        }
+
         guard
-            let question,
-            selectedAnswer == nil,
+            let session,
+            let question = state(.quiz).question,
+            state(.quiz).selectedAnswer == nil,
             question.options.indices.contains(index)
         else {
             return
         }
 
-        selectedAnswer = index
+        updateState(.quiz) {
+            $0.selectedAnswer = index
+        }
 
         let correct = index == question.correctIndex
 
-        session?.totalAnswers += 1
+        session.totalAnswers += 1
 
         if correct {
-            session?.correctAnswers += 1
+            session.correctAnswers += 1
         }
 
         let card = Flashcard(
@@ -551,6 +1388,147 @@ final class StudyStore {
             answeredCorrectly: correct
         )
 
-        session?.flashcards.append(card)
+        session.flashcards.append(card)
+
+        updateState(.quiz) {
+            $0.currentFlashcardID = card.id
+            $0.reportedConfidence = 0
+        }
+
+        saveSessionCheckpoint()
+    }
+
+    func setConfidence(
+        _ value: Int
+    ) {
+        guard (1...3).contains(value) else {
+            return
+        }
+
+        guard
+            mode == .quiz,
+            let quizState = modeStates[.quiz],
+            quizState.selectedAnswer != nil,
+            let cardID = quizState.currentFlashcardID,
+            let session,
+            let card = session.flashcards.first(where: {
+                $0.id == cardID
+            })
+        else {
+            return
+        }
+
+        guard card.confidence != value else {
+            return
+        }
+
+        card.confidence = value
+
+        updateState(.quiz) {
+            $0.reportedConfidence = value
+        }
+
+        saveSessionCheckpoint()
+    }
+
+    // MARK: - Workspace shortcuts
+
+    func handleWorkspaceShortcut(
+        _ shortcut: WorkspaceShortcut
+    ) -> Bool {
+        guard
+            lock.isActive,
+            !lock.showEmergencyExit,
+            session != nil
+        else {
+            return false
+        }
+
+        let firstResponder = NSApp.keyWindow?.firstResponder
+        let textView = firstResponder as? NSTextView
+        let isEditingText = textView?.isEditable == true
+
+        switch shortcut {
+        case .selectMode(let newMode):
+            if showScratchpad, isEditingText {
+                return false
+            }
+
+            switchMode(newMode)
+            return true
+
+        case .toggleScratchpad:
+            showScratchpad.toggle()
+            return true
+
+        case .pasteImage:
+            // Ordinary text editing keeps its normal paste behavior.
+            if isEditingText {
+                return false
+            }
+
+            let pasteboard = NSPasteboard.general
+
+            guard pasteboard.canReadObject(
+                forClasses: [NSImage.self],
+                options: nil
+            ) else {
+                return false
+            }
+
+            pasteImage()
+            return true
+
+        case .explainSelection:
+            if showScratchpad, isEditingText {
+                return false
+            }
+
+            guard mode != .feynman else {
+                return false
+            }
+
+            guard
+                let reader = firstResponder as? NotesReaderTextView,
+                !reader.isEditable,
+                reader.window != nil
+            else {
+                return false
+            }
+
+            let range = reader.selectedRange()
+            let length = (reader.string as NSString).length
+
+            guard
+                range.length > 0,
+                range.location != NSNotFound,
+                range.location + range.length <= length
+            else {
+                return false
+            }
+
+            let selected = (reader.string as NSString)
+                .substring(with: range)
+
+            guard !selected.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).isEmpty else {
+                return false
+            }
+
+            switchMode(.explain)
+
+            updateState(.explain) {
+                $0.draft = """
+                Explain this excerpt from my notes:
+
+                \(selected)
+                """
+                $0.recoverablePrompt = nil
+            }
+
+            ask()
+            return true
+        }
     }
 }

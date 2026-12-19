@@ -4,63 +4,140 @@ import UniformTypeIdentifiers
 
 struct SessionSummaryView: View {
     let session: StudySession
+    let store: StudyStore?
+    let isInterruptedReview: Bool
 
     @Environment(\.dismiss)
     private var dismiss
 
     @State private var exportError = ""
 
-    private var masteredConcepts: [String] {
-        Array(
-            Set(
-                session.flashcards
-                    .filter {
-                        $0.answeredCorrectly
-                        && $0.confidence >= 2
-                    }
-                    .map(\.concept)
-            )
+    init(
+        session: StudySession,
+        store: StudyStore? = nil,
+        isInterruptedReview: Bool = false
+    ) {
+        self.session = session
+        self.store = store
+        self.isInterruptedReview = isInterruptedReview
+    }
+
+    private var confidentConcepts: [String] {
+        StudyAnalytics.confidentConcepts(
+            from: session.flashcards
         )
-        .sorted()
+    }
+
+    private var saveFailed: Bool {
+        guard !isInterruptedReview, let store else {
+            return false
+        }
+
+        return !store.summarySaved
+    }
+
+    private var headline: String {
+        if isInterruptedReview {
+            return "Interrupted session"
+        }
+
+        if saveFailed {
+            return "Session not saved yet"
+        }
+
+        return session.completed
+            ? "Session complete."
+            : "Progress saved."
+    }
+
+    private var subheadline: String {
+        if isInterruptedReview {
+            return "Saved progress from a session that did not finish. It was not marked complete."
+        }
+
+        if saveFailed {
+            return "Your desktop was restored. Retry saving or export a copy."
+        }
+
+        return "Small sessions build lasting knowledge."
+    }
+
+    private var iconName: String {
+        if isInterruptedReview {
+            return "clock.badge.exclamationmark"
+        }
+
+        if saveFailed {
+            return "exclamationmark.triangle.fill"
+        }
+
+        return session.completed
+            ? "checkmark.seal.fill"
+            : "clock.badge.checkmark"
+    }
+
+    private var iconColor: Color {
+        if isInterruptedReview {
+            return FL.accentLight
+        }
+
+        if saveFailed {
+            return FL.warning
+        }
+
+        return session.completed
+            ? FL.success
+            : FL.accentLight
     }
 
     var body: some View {
-        VStack(spacing: 26) {
+        VStack(spacing: 22) {
             ZStack {
                 Circle()
                     .fill(FL.accent.opacity(0.12))
                     .frame(width: 84, height: 84)
 
-                Image(
-                    systemName: session.completed
-                        ? "checkmark.seal.fill"
-                        : "clock.badge.checkmark"
-                )
-                .font(.system(size: 36))
-                .foregroundStyle(
-                    session.completed
-                        ? FL.success
-                        : FL.accentLight
-                )
+                Image(systemName: iconName)
+                    .font(.system(size: 36))
+                    .foregroundStyle(iconColor)
             }
 
             VStack(spacing: 8) {
-                Text(
-                    session.completed
-                        ? "Session complete."
-                        : "Progress saved."
-                )
-                .font(
-                    .system(
-                        size: 28,
-                        weight: .semibold
+                Text(headline)
+                    .font(
+                        .system(
+                            size: 28,
+                            weight: .semibold
+                        )
                     )
-                )
+                    .multilineTextAlignment(.center)
 
-                Text(
-                    "Small sessions build lasting knowledge."
+                Text(subheadline)
+                    .foregroundStyle(FL.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+
+            if saveFailed {
+                saveFailureCard
+            }
+
+            if isInterruptedReview {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(FL.accentLight)
+
+                    Text(
+                        "This session is preserved as interrupted. FocusLock did not reopen a locked workspace, mark it complete, or change its saved progress."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(FL.secondaryText)
+                }
+                .padding(14)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
                 )
-                .foregroundStyle(FL.secondaryText)
+                .flSurface(radius: 12)
             }
 
             HStack(spacing: 12) {
@@ -77,17 +154,23 @@ struct SessionSummaryView: View {
                 )
 
                 statistic(
-                    value: "\(masteredConcepts.count)",
+                    value: "\(confidentConcepts.count)",
                     label: "Confident concepts"
                 )
             }
 
-            if !masteredConcepts.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionCaption("Strong concepts")
+            if !confidentConcepts.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionCaption("Confident concepts")
+
+                    Text(
+                        "Self-reported after correct answers."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(FL.muted)
 
                     ForEach(
-                        masteredConcepts.prefix(6),
+                        confidentConcepts.prefix(6),
                         id: \.self
                     ) { concept in
                         Label(
@@ -134,7 +217,7 @@ struct SessionSummaryView: View {
             Button {
                 dismiss()
             } label: {
-                Text("Done")
+                Text(isInterruptedReview ? "Close" : "Done")
             }
             .buttonStyle(PrimaryButtonStyle())
         }
@@ -142,6 +225,49 @@ struct SessionSummaryView: View {
         .frame(width: 540)
         .background(FL.canvas)
         .preferredColorScheme(.dark)
+    }
+
+    private var saveFailureCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(
+                "Saving failed",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.headline)
+            .foregroundStyle(FL.warning)
+
+            if let message = store?.summarySaveError,
+               !message.isEmpty {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(FL.secondaryText)
+                    .textSelection(.enabled)
+            }
+
+            Text(
+                "Your session information is still available in memory. Retry the save, or use manual export below to keep your notes, scratchpad, and feedback."
+            )
+            .font(.caption)
+            .foregroundStyle(FL.secondaryText)
+
+            Button("Retry save") {
+                store?.retrySummarySave()
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(16)
+        .frame(
+            maxWidth: .infinity,
+            alignment: .leading
+        )
+        .background(
+            FL.warning.opacity(0.08),
+            in: RoundedRectangle(cornerRadius: 12)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(FL.warning.opacity(0.35))
+        )
     }
 
     private func statistic(
@@ -168,55 +294,8 @@ struct SessionSummaryView: View {
     }
 
     private func exportMarkdown() {
-        var result = """
-        # FocusLock Study Session
-
-        Date: \(session.startedAt.formatted())
-        Focused: \(session.focusedSeconds / 60) minutes
-        Completed: \(session.completed ? "Yes" : "No")
-        Quiz accuracy: \(session.correctAnswers)/\(session.totalAnswers)
-
-        ## Scratchpad
-
-        \(session.scratchpad)
-
-
-        """
-
-        for note in session.notes {
-            result += """
-
-            ## \(note.title)
-
-            \(note.content)
-
-            """
-        }
-
-        for work in session.submissions {
-            result += """
-
-            ## Work feedback
-
-            \(work.feedback)
-
-            """
-        }
-
-        for card in session.flashcards {
-            result += """
-
-            ## \(card.concept)
-
-            **Question:** \(card.front)
-
-            **Answer:** \(card.back)
-
-            """
-        }
-
         save(
-            result,
+            StudyExport.markdown(for: session),
             filename: "FocusLock-Session.md",
             type: UTType(filenameExtension: "md")
                 ?? .plainText
@@ -224,27 +303,11 @@ struct SessionSummaryView: View {
     }
 
     private func exportAnki() {
-        let rows = session.flashcards.map { card in
-            "\(csvField(card.front)),\(csvField(card.back))"
-        }
-
         save(
-            rows.joined(separator: "\r\n"),
+            StudyExport.ankiCSV(for: session),
             filename: "FocusLock-Flashcards.csv",
             type: .commaSeparatedText
         )
-    }
-
-    private func csvField(
-        _ string: String
-    ) -> String {
-        let escaped = string
-            .replacingOccurrences(
-                of: "\"",
-                with: "\"\""
-            )
-
-        return "\"\(escaped)\""
     }
 
     private func save(
@@ -255,9 +318,7 @@ struct SessionSummaryView: View {
         let panel = NSSavePanel()
 
         panel.nameFieldStringValue = filename
-
         panel.allowedContentTypes = [type]
-
         panel.canCreateDirectories = true
 
         guard

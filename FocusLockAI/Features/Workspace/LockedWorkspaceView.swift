@@ -4,8 +4,6 @@ import AppKit
 struct LockedWorkspaceView: View {
     @Bindable var store: StudyStore
 
-    @State private var keyboardMonitor: Any?
-
     var body: some View {
         ZStack {
             FL.canvas.ignoresSafeArea()
@@ -39,7 +37,7 @@ struct LockedWorkspaceView: View {
                 store.lock.showEmergencyExit
             )
 
-            if store.showScratchpad {
+            if store.showScratchpad && !store.lock.showEmergencyExit {
                 scratchpad
                     .transition(
                         .scale(
@@ -69,12 +67,6 @@ struct LockedWorkspaceView: View {
             FL.spring,
             value: store.lock.showEmergencyExit
         )
-        .onAppear {
-            installShortcuts()
-        }
-        .onDisappear {
-            removeShortcuts()
-        }
         .alert(
             "FocusLock",
             isPresented: Binding(
@@ -156,119 +148,8 @@ struct LockedWorkspaceView: View {
         }
         .padding(.top, 82)
         .padding(.trailing, 22)
-    }
-
-    private func installShortcuts() {
-        guard keyboardMonitor == nil else {
-            return
-        }
-
-        keyboardMonitor =
-            NSEvent.addLocalMonitorForEvents(
-                matching: .keyDown
-            ) { event in
-
-                guard
-                    store.lock.isActive,
-                    !store.lock.showEmergencyExit
-                else {
-                    return event
-                }
-
-                let flags =
-                    event.modifierFlags.intersection(
-                        .deviceIndependentFlagsMask
-                    )
-
-                guard flags == .command else {
-                    return event
-                }
-
-                switch event.charactersIgnoringModifiers?
-                    .lowercased() {
-
-                case "1":
-                    store.switchMode(.grade)
-
-                case "2":
-                    store.switchMode(.quiz)
-
-                case "3":
-                    store.switchMode(.explain)
-
-                case "4":
-                    store.switchMode(.feynman)
-
-                case "j":
-                    store.showScratchpad.toggle()
-
-                case "v":
-                    let pasteboard = NSPasteboard.general
-
-                    let containsImage =
-                        pasteboard.canReadObject(
-                            forClasses: [NSImage.self],
-                            options: nil
-                        )
-
-                    guard containsImage else {
-                        return event
-                    }
-
-                    store.switchMode(.grade)
-                    store.pasteImage()
-
-                case "e":
-                    guard
-                        store.mode != .feynman,
-                        let textView =
-                            NSApp.keyWindow?.firstResponder
-                                as? NSTextView,
-
-                        !textView.isEditable
-                    else {
-                        return event
-                    }
-
-                    let range = textView.selectedRange()
-
-                    guard
-                        range.length > 0,
-                        range.location != NSNotFound
-                    else {
-                        return event
-                    }
-
-                    let selectedText =
-                        (textView.string as NSString)
-                            .substring(with: range)
-
-                    store.switchMode(.explain)
-
-                    store.prompt = """
-                    Explain this excerpt from my notes:
-
-                    \(selectedText)
-                    """
-
-                    store.ask()
-
-                default:
-                    return event
-                }
-
-                return nil
-            }
-    }
-
-    private func removeShortcuts() {
-        if let keyboardMonitor {
-            NSEvent.removeMonitor(
-                keyboardMonitor
-            )
-
-            self.keyboardMonitor = nil
-        }
+        .allowsHitTesting(!store.lock.showEmergencyExit)
+        .accessibilityHidden(store.lock.showEmergencyExit)
     }
 }
 
@@ -353,7 +234,7 @@ struct WorkspaceHUD: View {
                     Image(systemName: "sparkles")
                         .foregroundStyle(FL.accentLight)
 
-                    Text(store.model)
+                    Text(store.activeModel)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -365,7 +246,7 @@ struct WorkspaceHUD: View {
                     in: Capsule()
                 )
 
-                Text(store.estimatedCost)
+                Text(store.usageLabel)
                     .font(
                         .system(
                             size: 12,
@@ -373,9 +254,19 @@ struct WorkspaceHUD: View {
                         )
                     )
                     .foregroundStyle(FL.secondaryText)
+                    .lineLimit(1)
                     .help(
-                        "Approximate cost only. Provider billing may differ."
+                        "Approximate token usage only. This is not a billing record."
                     )
+
+                if store.checkpointSaveFailed {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(FL.warning)
+                        .help(
+                            "Autosave failed. FocusLock will try again when the session ends."
+                        )
+                        .accessibilityLabel("Autosave failed")
+                }
 
                 Button {
                     store.showScratchpad.toggle()
@@ -430,7 +321,7 @@ struct NotesReaderView: View {
                 Spacer()
 
                 Text(
-                    "\(store.referenceText.count.formatted()) characters"
+                    "\(store.referenceCharacterCount.formatted()) characters"
                 )
                 .font(.caption)
                 .foregroundStyle(FL.muted)
@@ -440,7 +331,8 @@ struct NotesReaderView: View {
 
             ZStack {
                 MarkdownNotesReader(
-                    text: store.referenceText
+                    text: store.referenceText,
+                    isHidden: hiddenForRecall
                 )
                 .padding(.horizontal, 22)
                 .blur(
@@ -489,7 +381,11 @@ struct NotesReaderView: View {
             HStack {
                 Image(systemName: "text.cursor")
 
-                Text("Select a passage to explain")
+                Text(
+                    hiddenForRecall
+                        ? "Notes hidden during recall"
+                        : "Select a passage to explain"
+                )
 
                 Spacer()
 
@@ -510,11 +406,16 @@ struct NotesReaderView: View {
     }
 }
 
+final class NotesReaderTextView: NSTextView {}
+
 struct MarkdownNotesReader: NSViewRepresentable {
     let text: String
+    let isHidden: Bool
 
     final class Coordinator {
         var displayedText = ""
+        var wasHidden = false
+        var savedScrollOrigin: NSPoint?
     }
 
     func makeCoordinator() -> Coordinator {
@@ -530,7 +431,7 @@ struct MarkdownNotesReader: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
 
-        let reader = NSTextView()
+        let reader = NotesReaderTextView()
 
         reader.isEditable = false
         reader.isSelectable = true
@@ -579,14 +480,27 @@ struct MarkdownNotesReader: NSViewRepresentable {
         context: Context
     ) {
         guard
-            context.coordinator.displayedText != text,
-            let reader = scroll.documentView as? NSTextView
+            let reader = scroll.documentView as? NotesReaderTextView
         else {
             return
         }
 
-        context.coordinator.displayedText = text
+        if context.coordinator.displayedText != text {
+            context.coordinator.displayedText = text
+            applyText(text, to: reader)
+        }
 
+        context.coordinator.updateVisibility(
+            isHidden: isHidden,
+            reader: reader,
+            scroll: scroll
+        )
+    }
+
+    private func applyText(
+        _ text: String,
+        to reader: NotesReaderTextView
+    ) {
         let result = NSMutableAttributedString(
             string: ""
         )
@@ -659,5 +573,55 @@ struct MarkdownNotesReader: NSViewRepresentable {
         )
 
         reader.scrollToBeginningOfDocument(nil)
+    }
+}
+
+private extension MarkdownNotesReader.Coordinator {
+    func updateVisibility(
+        isHidden: Bool,
+        reader: NotesReaderTextView,
+        scroll: NSScrollView
+    ) {
+        guard isHidden != wasHidden else {
+            return
+        }
+
+        if isHidden {
+            savedScrollOrigin = scroll.contentView.bounds.origin
+
+            reader.setSelectedRange(
+                NSRange(location: 0, length: 0)
+            )
+
+            if reader.window?.firstResponder === reader {
+                reader.window?.makeFirstResponder(nil)
+            }
+
+            reader.isSelectable = false
+            reader.setAccessibilityHidden(true)
+        } else {
+            reader.isSelectable = true
+            reader.setAccessibilityHidden(false)
+            reader.setSelectedRange(
+                NSRange(location: 0, length: 0)
+            )
+
+            if let origin = savedScrollOrigin {
+                savedScrollOrigin = nil
+
+                DispatchQueue.main.async { [weak scroll] in
+                    guard let scroll else {
+                        return
+                    }
+
+                    scroll.contentView.scroll(to: origin)
+                    scroll.reflectScrolledClipView(
+                        scroll.contentView
+                    )
+                }
+            }
+        }
+
+        wasHidden = isHidden
     }
 }

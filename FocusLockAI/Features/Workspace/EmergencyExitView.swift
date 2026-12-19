@@ -131,11 +131,28 @@ struct EmergencyExitView: View {
 
                 Divider()
 
+                Button {
+                    manager.finish(completed: false)
+                } label: {
+                    Label(
+                        "End session immediately",
+                        systemImage: "arrow.exit"
+                    )
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(
+                    "Emergency recovery: end this focus session immediately"
+                )
+                .help(
+                    "Ends the focus session now without typing the challenge. Saved progress is kept."
+                )
+
                 Text(
-                    "Immediate emergency recovery: ⌃⇧⌘L"
+                    "Immediate emergency recovery: ⌃⇧⌘L while FocusLock is active."
                 )
                 .font(.caption)
                 .foregroundStyle(FL.muted)
+                .multilineTextAlignment(.center)
             }
             .padding(32)
             .frame(width: 525)

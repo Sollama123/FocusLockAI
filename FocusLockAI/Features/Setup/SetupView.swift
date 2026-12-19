@@ -22,7 +22,7 @@ struct SetupView: View {
 
     @State private var pastingNotes = false
 
-    @State private var starting = false
+    @State private var interruptedReview: StudySession?
 
     private let presets = [25, 50, 90, 120]
 
@@ -51,6 +51,12 @@ struct SetupView: View {
                         spacing: 20
                     ) {
                         introduction
+
+                        if !interruptedSessions.isEmpty,
+                           !store.lock.isActive,
+                           !store.isStarting {
+                            interruptedBanner
+                        }
 
                         materialSection
 
@@ -84,14 +90,33 @@ struct SetupView: View {
                 get: { store.summary != nil },
                 set: { visible in
                     if !visible {
-                        store.summary = nil
+                        store.dismissSummary()
                     }
                 }
             )
         ) {
             if let session = store.summary {
                 SessionSummaryView(
-                    session: session
+                    session: session,
+                    store: store
+                )
+            }
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { interruptedReview != nil },
+                set: { visible in
+                    if !visible {
+                        interruptedReview = nil
+                    }
+                }
+            )
+        ) {
+            if let session = interruptedReview {
+                SessionSummaryView(
+                    session: session,
+                    store: store,
+                    isInterruptedReview: true
                 )
             }
         }
@@ -104,9 +129,7 @@ struct SetupView: View {
 
             switch result {
             case .success(let urls):
-                Task {
-                    await store.importDocuments(urls)
-                }
+                store.importDocuments(urls)
 
             case .failure(let error):
                 store.errorMessage =
@@ -243,9 +266,7 @@ struct SetupView: View {
             .dropDestination(for: URL.self) {
                 urls, _ in
 
-                Task {
-                    await store.importDocuments(urls)
-                }
+                store.importDocuments(urls)
 
                 return !urls.isEmpty
 
@@ -253,6 +274,44 @@ struct SetupView: View {
                 withAnimation(FL.spring) {
                     isTargeted = hovering
                 }
+            }
+
+            if store.isImportingDocuments {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+
+                    Text(importProgressText)
+                        .font(.caption)
+                        .foregroundStyle(FL.secondaryText)
+                        .lineLimit(1)
+
+                    Spacer()
+
+                    Button("Cancel") {
+                        store.cancelDocumentImports()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.caption)
+                    .foregroundStyle(FL.muted)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .flSurface(radius: 10)
+            }
+
+            if let feedback = store.importFeedback,
+               !feedback.isEmpty {
+                Text(feedback)
+                    .font(.caption)
+                    .foregroundStyle(
+                        feedback.contains("Could not import")
+                            || feedback.contains("exceeds")
+                            ? FL.danger
+                            : FL.secondaryText
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             }
 
             ForEach(store.documents) { document in
@@ -303,7 +362,117 @@ struct SetupView: View {
                         )
                     )
             }
+
+            if store.hasNotes {
+                HStack {
+                    Text(
+                        "Reference material: \(store.referenceCharacterCount.formatted()) / 100,000 characters"
+                    )
+
+                    Spacer()
+                }
+                .font(.caption)
+                .foregroundStyle(
+                    store.materialLimitError == nil
+                        ? FL.muted
+                        : FL.danger
+                )
+
+                if let limitError = store.materialLimitError {
+                    Text(limitError)
+                        .font(.caption)
+                        .foregroundStyle(FL.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
+    }
+
+    private var importProgressText: String {
+        guard let progress = store.importProgress else {
+            return "Preparing import…"
+        }
+
+        if let title = progress.currentTitle,
+           !title.isEmpty {
+            return "Importing \(min(progress.completed + 1, progress.total)) of \(progress.total): \(title)"
+        }
+
+        return "Preparing import… \(progress.completed) of \(progress.total)"
+    }
+
+    private var interruptedSessions: [StudySession] {
+        StudyRecovery.interruptedSessions(
+            from: history.filter {
+                $0.id != store.session?.id
+            }
+        )
+    }
+
+    private var interruptedBanner: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(
+                interruptedSessions.count == 1
+                    ? "Interrupted session found"
+                    : "\(interruptedSessions.count) interrupted sessions found",
+                systemImage: "clock.badge.exclamationmark"
+            )
+            .font(.headline)
+            .foregroundStyle(FL.accentLight)
+
+            Text(
+                "Saved progress was preserved. Interrupted sessions are not marked complete and are never reopened in a locked workspace automatically."
+            )
+            .font(.caption)
+            .foregroundStyle(FL.secondaryText)
+
+            ForEach(
+                interruptedSessions.prefix(3),
+                id: \.id
+            ) { session in
+                HStack(spacing: 10) {
+                    VStack(
+                        alignment: .leading,
+                        spacing: 2
+                    ) {
+                        Text(
+                            session.startedAt.formatted(
+                                date: .abbreviated,
+                                time: .shortened
+                            )
+                        )
+                        .font(.caption)
+
+                        Text(
+                            "\(session.focusedSeconds / 60)m focused saved"
+                        )
+                        .font(.caption2)
+                        .foregroundStyle(FL.muted)
+                    }
+
+                    Spacer()
+
+                    Button("Review") {
+                        interruptedReview = session
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+
+            if interruptedSessions.count > 3 {
+                Text(
+                    "Plus \(interruptedSessions.count - 3) older interrupted session\(interruptedSessions.count - 3 == 1 ? "" : "s")."
+                )
+                .font(.caption2)
+                .foregroundStyle(FL.muted)
+            }
+        }
+        .padding(16)
+        .frame(
+            maxWidth: .infinity,
+            alignment: .leading
+        )
+        .flSurface(radius: 12)
     }
 
     private var durationSection: some View {
@@ -420,25 +589,28 @@ struct SetupView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .flSurface(radius: 12)
+
+            if let error = store.modelValidationError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(FL.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
     private var startButton: some View {
         VStack(spacing: 8) {
             Button {
-                starting = true
-
                 Task {
-                    await store.begin(
+                    _ = await store.begin(
                         context: context
                     )
-
-                    starting = false
                 }
 
             } label: {
                 HStack(spacing: 9) {
-                    if starting {
+                    if store.isStarting {
                         ProgressView()
                             .controlSize(.small)
                     } else {
@@ -451,19 +623,30 @@ struct SetupView: View {
                 }
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(!store.hasNotes || starting)
+            .disabled(
+                !store.hasNotes
+                || store.isStarting
+                || store.isImportingDocuments
+            )
             .keyboardShortcut(.return, modifiers: .command)
+
+            if store.isImportingDocuments {
+                Text("Wait for imports to finish, or cancel them before starting.")
+                    .font(.caption)
+                    .foregroundStyle(FL.warning)
+            }
 
             Text(
                 store.provider == .ollama
-                    ? "Your AI requests stay on this Mac."
+                    ? "Ollama requests go to http://localhost:11434 using your configured model. A model may forward data to a third-party service; FocusLock does not guarantee local-only processing."
                     : "AI requests send selected materials to \(store.provider.rawValue)."
             )
             .font(.caption)
             .foregroundStyle(FL.muted)
+            .fixedSize(horizontal: false, vertical: true)
 
             Text(
-                "Emergency recovery: ⌃⇧⌘L"
+                "Emergency recovery (while FocusLock is active): ⌃⇧⌘L"
             )
             .font(.caption)
             .foregroundStyle(FL.muted)
@@ -471,54 +654,19 @@ struct SetupView: View {
     }
 
     private var streak: Int {
-        let calendar = Calendar.current
-        let completedDays = Set(
-            history
+        StudyAnalytics.streak(
+            completedDates: history
                 .filter { $0.completed }
-                .map { calendar.startOfDay(for: $0.startedAt) }
+                .map(\.startedAt),
+            calendar: .current,
+            now: Date()
         )
-
-        guard !completedDays.isEmpty else {
-            return 0
-        }
-
-        var cursor = calendar.startOfDay(for: Date())
-
-        if !completedDays.contains(cursor) {
-            guard let yesterday = calendar.date(
-                byAdding: .day,
-                value: -1,
-                to: cursor
-            ) else {
-                return 0
-            }
-
-            cursor = yesterday
-        }
-
-        var count = 0
-
-        while completedDays.contains(cursor) {
-            count += 1
-
-            guard let previous = calendar.date(
-                byAdding: .day,
-                value: -1,
-                to: cursor
-            ) else {
-                break
-            }
-
-            cursor = previous
-        }
-
-        return count
     }
 
     private var historyFooter: some View {
-        let seconds = history.reduce(0) {
-            $0 + $1.focusedSeconds
-        }
+        let seconds = StudyAnalytics.totalFocusedSeconds(
+            sessions: history
+        )
 
         return HStack(spacing: 16) {
             Spacer()
@@ -616,7 +764,10 @@ struct BYOKSettingsView: View {
 
                 TextField(
                     "Model",
-                    text: $store.model
+                    text: Binding(
+                        get: { store.model },
+                        set: { store.setModel($0) }
+                    )
                 )
                 .textFieldStyle(.plain)
                 .font(
@@ -627,6 +778,20 @@ struct BYOKSettingsView: View {
                 )
                 .padding(13)
                 .flSurface(radius: 10)
+
+                if let error = store.modelValidationError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(FL.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Text(
+                    "Model names change. Enter a currently available identifier for the selected provider."
+                )
+                .font(.caption)
+                .foregroundStyle(FL.muted)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             if store.provider.requiresAPIKey {
@@ -691,10 +856,10 @@ struct BYOKSettingsView: View {
                     spacing: 10
                 ) {
                     Label(
-                        "Local AI",
+                        "Ollama via localhost",
                         systemImage: "desktopcomputer"
                     )
-                    .foregroundStyle(FL.success)
+                    .foregroundStyle(FL.accentLight)
 
                     Text("http://localhost:11434")
                         .font(
@@ -705,9 +870,10 @@ struct BYOKSettingsView: View {
                         )
 
                     Text(
-                        "Start Ollama and install a compatible vision model to grade photographs."
+                        "FocusLock sends requests to your Ollama server at this localhost address. Depending on the configured model, requests may stay on this Mac or be forwarded to a third-party service. Start Ollama and install a compatible vision model to grade photographs."
                     )
                     .foregroundStyle(FL.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(16)
                 .frame(
@@ -738,22 +904,28 @@ struct BYOKSettingsView: View {
 
             Button {
                 if store.provider.requiresAPIKey,
-                   !apiKey.isEmpty {
+                   !apiKey.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                   ).isEmpty {
                     Task {
                         await saveKey()
                     }
                 } else {
+                    store.normalizeModelForEditing()
                     dismiss()
                 }
             } label: {
                 Text(
-                    !apiKey.isEmpty
+                    store.provider.requiresAPIKey
+                        && !apiKey.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        ).isEmpty
                         ? "Save API Key"
                         : "Done"
                 )
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(working || store.model.isEmpty)
+            .disabled(working || store.modelValidationError != nil)
         }
         .padding(30)
         .frame(width: 520)
@@ -803,6 +975,7 @@ struct BYOKSettingsView: View {
 
             apiKey = ""
             hasKey = true
+            store.normalizeModelForEditing()
 
             message = "API key saved securely."
             failed = false
