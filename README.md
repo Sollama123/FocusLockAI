@@ -8,6 +8,14 @@
   A local-first, native macOS study workspace that pairs a distraction-free focus session with a multimodal AI tutor.
 </p>
 
+<p align="center">
+  <a href="https://sollama123.github.io/"><b>Website &rarr; sollama123.github.io</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://sollama123.github.io/demo.html"><b>Interactive browser demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://sollama123.github.io/FocusLockAI/">Project mirror</a>
+</p>
+
 > **Phase 2 status:** Canvas integration, a persistent on-device study library with retrieval, multi-turn tutor chat, and an opt-in Deep Focus exit mode are implemented on `development/phase-1-stabilization` and merged to `main` (Phase 2 code at `4bebbc3`, following Phase 1 stabilization at `cbaa1f2`; this README update is a docs-only commit on top). Verified locally with Xcode 27.3 (`27C47`), Swift 6.4.4, and the macOS 27.3 SDK: Debug and Release builds succeed with zero Swift compiler warnings, **181 deterministic XCTest cases pass with 0 failures**, and a locally signed Release app (`Sign to Run Locally` / ad-hoc) passes `codesign --verify --deep --strict` and launched to the real 1080×820 Setup screen showing the Canvas, study-library, and Deep Focus sections. GitHub Actions CI passed on `main` for the Canvas (`50551032452`), library (`50553473585`), multi-turn tutor (`50553985277`), and Deep Focus (`50554913297`) commits. Live Canvas sync, live provider calls, and manual fullscreen locked-session QA were not exercised in this environment. See [Validation performed](#validation-performed).
 
 ## What it does
