@@ -30,6 +30,6 @@ Open `http://127.0.0.1:4173/` for the marketing page and `http://127.0.0.1:4173/
 
 ## Deployment
 
-`.github/workflows/pages.yml` publishes the `website/` folder to GitHub Pages on pushes to `main` that touch `website/**` or the workflow itself. The live site is https://sollama123.github.io/FocusLockAI/.
+`.github/workflows/pages.yml` publishes the `website/` folder to GitHub Pages on pushes to `main` that touch `website/**` or the workflow itself. The live site is https://sollama123.github.io/ (served at the Pages root via [Sollama123.github.io](https://github.com/Sollama123/Sollama123.github.io), and also at https://sollama123.github.io/FocusLockAI/).
 
 The repository has no license file; this site is part of the FocusLockAI repository and does not grant additional rights.

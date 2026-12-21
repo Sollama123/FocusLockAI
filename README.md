@@ -21,7 +21,7 @@
 
 ## Website and browser demo
 
-A static product site and a self-contained interactive demo live in [`website/`](website/) and are deployed with GitHub Pages: **https://sollama123.github.io/FocusLockAI/** (demo at [`/demo.html`](https://sollama123.github.io/FocusLockAI/demo.html)).
+A static product site and a self-contained interactive demo live in [`website/`](website/) and are deployed with GitHub Pages: **https://sollama123.github.io/** (demo at [`https://sollama123.github.io/demo.html`](https://sollama123.github.io/demo.html)) — also served at `https://sollama123.github.io/FocusLockAI/`.
 
 - No build step, dependencies, external fonts, scripts, or trackers. The demo runs entirely in the browser with bundled sample data and a local scripted tutor; it never contacts Canvas, an AI provider, or any other network endpoint.
 - It mirrors the app's whole study loop: sample Canvas dashboard, searchable sample library (plus `.txt`/`.md`/`.csv`/`.tsv`/`.html` imports up to 2 MB and a pasted note saved in `localStorage`), Check Work / Quiz Me / Explain / Feynman, the normal 32-character exit challenge, the Deep Focus 2½-minute cool-down with reflection and exact typed passage, and the session summary with Markdown and Anki CSV exports.
