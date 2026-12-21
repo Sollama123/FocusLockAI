@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d0e11">
+
+  <title>FocusLock AI — Study deeply. Leave slowly.</title>
+  <meta name="description" content="FocusLock AI is a native, local-first macOS study workspace: a private full-text study library, read-only Canvas deadlines, a multi-turn AI tutor, and an opt-in Deep Focus exit that takes a cool-down, a reflection, and typing a passage exactly.">
+  <link rel="canonical" href="https://sollama123.github.io/FocusLockAI/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FocusLock AI">
+  <meta property="og:title" content="FocusLock AI — Study deeply. Leave slowly.">
+  <meta property="og:description" content="A quiet fullscreen study workspace with a private on-device library, Canvas deadlines, a multi-turn AI tutor, and opt-in Deep Focus.">
+  <meta property="og:url" content="https://sollama123.github.io/FocusLockAI/">
+  <meta property="og:image" content="https://sollama123.github.io/FocusLockAI/assets/og-image.svg">
+  <meta property="og:image:alt" content="FocusLock AI — Study deeply. Leave slowly.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FocusLock AI — Study deeply. Leave slowly.">
+  <meta name="twitter:description" content="Private on-device study library, Canvas deadlines, multi-turn AI tutor, and opt-in Deep Focus.">
+  <meta name="twitter:image" content="https://sollama123.github.io/FocusLockAI/assets/og-image.svg">
+
+  <link rel="icon" type="image/png" href="assets/app-icon.png">
+  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="site.css">
+  <script>document.documentElement.classList.remove('no-js');</script>
+  <script defer src="js/site.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "FocusLock AI",
+    "softwareVersion": "1.0.0",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "macOS 14+",
+    "description": "A native, local-first macOS focus workspace with a persistent full-text study library, read-only Canvas deadlines, a multi-turn AI tutor, and an opt-in Deep Focus exit mode.",
+    "url": "https://sollama123.github.io/FocusLockAI/",
+    "downloadUrl": "https://github.com/Sollama123/FocusLockAI"
+  }
+  </script>
+</head>
+
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-scope" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="7.6"/>
+      <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/>
+      <path d="M12 1.8v3.8M12 18.4v3.8M1.8 12h3.8M18.4 12h3.8"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M4 12h15m-6-6 6 6-6 6"/>
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M4.5 12.5l4.5 4.5L19.5 6.5"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="10" rx="2"/>
+      <path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/>
+    </symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="10" rx="2"/>
+      <path d="M8 10.5V7.6a4 4 0 0 1 7.6-1.7"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 5 5.7v5.6c0 4.3 2.9 7.7 7 9.7 4.1-2 7-5.4 7-9.7V5.7L12 3Z"/>
+      <path d="m9 12 2 2 4-4"/>
+    </symbol>
+    <symbol id="i-shield-lock" viewBox="0 0 24 24">
+      <path d="M12 3 5 5.7v5.6c0 4.3 2.9 7.7 7 9.7 4.1-2 7-5.4 7-9.7V5.7L12 3Z"/>
+      <rect x="9.4" y="11.1" width="5.2" height="4.2" rx="1"/>
+      <path d="M10.5 11.1v-1a1.5 1.5 0 0 1 3 0v1"/>
+    </symbol>
+    <symbol id="i-grad" viewBox="0 0 24 24">
+      <path d="m3 9 9-5 9 5-9 5-9-5Z"/>
+      <path d="M7 11.5V16c3 2 7 2 10 0v-4.5M21 9v5"/>
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24">
+      <path d="m12 3 1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z"/>
+      <path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>
+      <path d="m5 16 .6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6L5 16Z"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="7"/>
+      <path d="m20 20-4-4"/>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/>
+      <path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 7.5V12l3 2"/>
+    </symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24">
+      <circle cx="12" cy="13" r="8"/>
+      <path d="M12 9v4l2.5 2.5M9 2.5h6"/>
+    </symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24">
+      <rect x="2.5" y="6" width="19" height="12" rx="2"/>
+      <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>
+    </symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24">
+      <path d="M4 20l4.4-1L20 7.5 16.5 4 5 15.6 4 20Z"/>
+      <path d="m14.5 6 3.5 3.5"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="9" y="9" width="11" height="11" rx="2"/>
+      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24">
+      <path d="M14 4h6v6M20 4l-9 9M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 4 2.8 19.5h18.4L12 4Z"/>
+      <path d="M12 9.5v4.2M12 16.8h.01"/>
+    </symbol>
+    <symbol id="i-quiz" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M9.5 9.2a2.6 2.6 0 1 1 4.2 2c-1 .7-1.7 1.2-1.7 2.4M12 17h.01"/>
+    </symbol>
+    <symbol id="i-lightbulb" viewBox="0 0 24 24">
+      <path d="M9 18h6M10 21h4"/>
+      <path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>
+    </symbol>
+    <symbol id="i-image" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2"/>
+      <circle cx="8.5" cy="9.5" r="1.5"/>
+      <path d="m21 15-5-5-8 8"/>
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24">
+      <path d="m4 12 16-8-4.5 16-4-6.5L4 12Z"/>
+      <path d="M11.5 13.5 20 4"/>
+    </symbol>
+    <symbol id="i-database" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5.5" rx="8" ry="3"/>
+      <path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>
+      <path d="M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>
+    </symbol>
+    <symbol id="i-key" viewBox="0 0 24 24">
+      <circle cx="7.5" cy="15.5" r="3.5"/>
+      <path d="m10 13 8-8 2.5 2.5-1.8 1.8 1.8 1.8-3 3-1.8-1.8-2 2"/>
+    </symbol>
+    <symbol id="i-server" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="16" height="16" rx="2"/>
+      <path d="M8 2v2M16 2v2M8 20v2M16 20v2M2 8h2M2 16h2M20 8h2M20 16h2"/>
+      <rect x="9" y="9" width="6" height="6" rx="1"/>
+    </symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24">
+      <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+      <path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header" id="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="FocusLock AI — back to top">
+        <svg class="icon brand-mark" aria-hidden="true"><use href="#i-scope"/></svg>
+        <span class="brand-name">FocusLock</span>
+        <span class="brand-ai">AI</span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        <span class="sr-only">Toggle navigation</span>
+      </button>
+
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="#canvas">Canvas</a>
+        <a href="#library">Library</a>
+        <a href="#tutor">Tutor</a>
+        <a href="#deep-focus">Deep Focus</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-github" href="https://github.com/Sollama123/FocusLockAI" target="_blank" rel="noopener">
+          GitHub
+          <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+        </a>
+        <a class="btn btn-primary btn-small" href="demo.html">Try the demo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">Native macOS 14+ · Local-first · SwiftUI</p>
+          <h1 id="hero-title">Study deeply.<br><span class="gradient-text">Leave slowly.</span></h1>
+          <p class="lead">
+            FocusLock AI is a quiet fullscreen study workspace that keeps the whole study loop within reach: a private library indexed on your Mac, your Canvas deadlines, a multi-turn AI tutor, and an opt-in Deep Focus mode that makes quitting a decision instead of a reflex.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-large" href="demo.html">
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>
+              Try the interactive demo
+            </a>
+            <a class="btn btn-secondary btn-large" href="https://github.com/Sollama123/FocusLockAI" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+              View source on GitHub
+            </a>
+          </div>
+          <p class="hero-note">
+            The browser demo needs no account, key, or install. The Mac app connects to OpenAI, Anthropic, Google Gemini, or Ollama on localhost.
+          </p>
+          <ul class="hero-stats" aria-label="Project facts">
+            <li><strong>12 formats</strong><span>Indexed on your Mac</span></li>
+            <li><strong>4 providers</strong><span>Or Ollama on localhost</span></li>
+            <li><strong>6 × 12,000</strong><span>Excerpts × character cap</span></li>
+            <li><strong>181 tests</strong><span>0 failures · CI green</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-visual reveal">
+          <div class="app-frame">
+            <img
+              src="assets/setup-screen.png"
+              srcset="assets/setup-screen-720.png 720w, assets/setup-screen.png 1440w"
+              sizes="(max-width: 760px) 94vw, (max-width: 1240px) 88vw, 1120px"
+              width="1440"
+              height="1093"
+              alt="The real FocusLock AI Setup screen: a Canvas connect card, a study library drop zone for files or folders, session length presets, AI tutor provider row, and the Deep Focus section."
+              fetchpriority="high"
+            >
+          </div>
+          <div class="float-chip chip-1" aria-hidden="true">
+            <span class="chip-icon"><svg class="icon"><use href="#i-grad"/></svg></span>
+            <span><strong>Canvas · 321 pending</strong>Grades, missing work, deadlines</span>
+          </div>
+          <div class="float-chip chip-2" aria-hidden="true">
+            <span class="chip-icon"><svg class="icon"><use href="#i-database"/></svg></span>
+            <span><strong>1,284 chunks indexed</strong>SQLite FTS5 · on this Mac</span>
+          </div>
+          <div class="float-chip chip-3" aria-hidden="true">
+            <span class="chip-icon"><svg class="icon"><use href="#i-shield-lock"/></svg></span>
+            <span><strong>Deep Focus armed</strong>2:30 cool-down before exit</span>
+          </div>
+          <p class="visual-caption">The real macOS Setup window, captured at 1080 × 820. Canvas data and library shown here are the first-run states.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Study loop -->
+    <section class="loop" aria-labelledby="loop-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow eyebrow-muted">The whole study loop</p>
+          <h2 id="loop-title">One quiet workspace. Everything within reach.</h2>
+          <p class="section-lead">Four pieces fit together so you can stop tab-hopping: know what's due, find the right page, ask a question that remembers the last one, and decide how hard leaving should be.</p>
+        </div>
+
+        <div class="loop-grid">
+          <a class="loop-card reveal" href="demo.html?tour=canvas">
+            <div class="loop-top">
+              <span class="loop-num">01 / CANVAS</span>
+              <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-grad"/></svg></span>
+            </div>
+            <h3>Know what's due</h3>
+            <p>Read-only grades, missing work, and upcoming deadlines from your school's Canvas — refreshed only when you press Sync.</p>
+            <span class="link-arrow">See the Canvas demo <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          </a>
+
+          <a class="loop-card reveal" href="demo.html?tour=library">
+            <div class="loop-top">
+              <span class="loop-num">02 / LIBRARY</span>
+              <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
+            </div>
+            <h3>Find the right page</h3>
+            <p>Drop in PDFs, Office files, notes, and whole folders. A local SQLite FTS5 index finds the passage that matters in milliseconds.</p>
+            <span class="link-arrow">Search the sample library <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          </a>
+
+          <a class="loop-card reveal" href="demo.html?tour=tutor">
+            <div class="loop-top">
+              <span class="loop-num">03 / AI TUTOR</span>
+              <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
+            </div>
+            <h3>Ask a follow-up</h3>
+            <p>Four study modes, grounded in your library. Explain, Feynman, and Check Work keep real conversation memory, per mode.</p>
+            <span class="link-arrow">Open the tutor demo <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          </a>
+
+          <a class="loop-card reveal" href="demo.html?tour=deepfocus">
+            <div class="loop-top">
+              <span class="loop-num">04 / DEEP FOCUS</span>
+              <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield-lock"/></svg></span>
+            </div>
+            <h3>Leave slowly, on purpose</h3>
+            <p>An opt-in exit that asks for a 2½-minute cool-down, a written reflection, and typing a passage exactly — paste blocked.</p>
+            <span class="link-arrow">Test Deep Focus <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Canvas -->
+    <section class="feature" id="canvas" aria-labelledby="canvas-title">
+      <div class="container feature-inner">
+        <div class="feature-copy reveal">
+          <p class="eyebrow">01 · Canvas</p>
+          <h2 id="canvas-title">Grades, missing work, and what's next — without opening another tab.</h2>
+          <p>
+            Connect your school's Canvas once and FocusLock keeps the useful parts on the Setup screen: where each course stands, what's missing, and which deadline is closest. Nothing syncs behind your back.
+          </p>
+          <ul class="check-list">
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Read-only by design.</strong> Every Canvas request is a <code>GET</code> for your courses, assignments, and missing submissions. Redirects are rejected, and pagination links must stay on the same origin.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Token stays in Keychain.</strong> Entered once in the app's secure field under the <code>canvas-token</code> account — never in source files, chat, or UserDefaults.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Sync on your terms.</strong> The dashboard only refreshes when you press Sync. The last snapshot is cached locally as JSON so it survives relaunch; Disconnect deletes the token and the cache.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Kept out of tutor prompts.</strong> Canvas data is local-only. It is never added to AI requests.</div>
+            </li>
+          </ul>
+          <p class="feature-note">HTTPS is required except for localhost development servers. Some schools disable student API tokens — if yours does, Canvas sync will tell you instead of failing silently.</p>
+          <a class="link-arrow" href="demo.html?tour=canvas">Open the demo setup <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+
+        <div class="feature-visual reveal">
+          <div class="mock-panel canvas-mock" role="img" aria-label="Illustrative Canvas dashboard showing three courses, one missing assignment, and two upcoming deadlines.">
+            <div class="mock-top">
+              <div class="mock-who">
+                <span class="mock-avatar"><svg class="icon" aria-hidden="true"><use href="#i-grad"/></svg></span>
+                <div>
+                  <strong>Canvas · Sample dashboard</strong>
+                  <span>Demo Student · synced just now</span>
+                </div>
+              </div>
+              <span class="mock-btn"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Sync</span>
+            </div>
+
+            <div class="mock-banner">
+              <span class="dot"></span>
+              <span><strong>1 missing assignment</strong> · Lab Safety Reflection · Biology 201</span>
+            </div>
+
+            <p class="mock-label">Courses &amp; grades</p>
+            <div class="grade-list">
+              <div class="grade-row">
+                <strong>Biology 201</strong>
+                <span class="grade-label">92% · A−</span>
+                <span class="bar" aria-hidden="true"><i style="--v: 92%"></i></span>
+              </div>
+              <div class="grade-row">
+                <strong>Algebra II</strong>
+                <span class="grade-label is-mid">87% · B+</span>
+                <span class="bar" aria-hidden="true"><i style="--v: 87%"></i></span>
+              </div>
+              <div class="grade-row">
+                <strong>World History</strong>
+                <span class="grade-label">94% · A</span>
+                <span class="bar" aria-hidden="true"><i style="--v: 94%"></i></span>
+              </div>
+            </div>
+
+            <p class="mock-label">Upcoming</p>
+            <div class="upcoming-list">
+              <div class="upcoming-row">
+                <span class="due-chip">TOMORROW</span>
+                <div>
+                  <strong>Quadratic Functions Quiz</strong>
+                  <span>Algebra II · 9:00 AM</span>
+                </div>
+              </div>
+              <div class="upcoming-row">
+                <span class="due-chip">FRI · 11:59 PM</span>
+                <div>
+                  <strong>Cell Division Lab Report</strong>
+                  <span>Biology 201</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="mock-foot">Illustrative sample dashboard. The real app displays data from the Canvas host you connect.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Library -->
+    <section class="feature feature--flip" id="library" aria-labelledby="library-title">
+      <div class="container feature-inner">
+        <div class="feature-copy reveal">
+          <p class="eyebrow">02 · Study library</p>
+          <h2 id="library-title">Drop in the whole semester. Find the right passage in milliseconds.</h2>
+          <p>
+            FocusLock extracts text from your files, splits it into readable chunks, and builds a private SQLite full-text index right on your Mac. Ask a question and it retrieves only the excerpts that matter.
+          </p>
+          <ul class="check-list">
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Twelve formats and folders.</strong> PDF, Word, PowerPoint, Excel, HTML, RTF, CSV/TSV, Markdown, and plain text — plus recursive folder import. Scanned PDFs still need OCR.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Duplicate-aware and size-safe.</strong> SHA-256 content hashes skip duplicates; every file is capped at 30 MB and each Office archive entry at 64 MB.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Title-weighted FTS5 search.</strong> Porter stemming, BM25 ranking with a 4× title weight, and safe quoted OR queries built from up to 16 terms. Chunks top out at 1,400 characters with 160 characters of overlap and page or part labels.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Bounded context.</strong> The tutor receives at most six excerpts inside a 12,000-character reference budget — never the whole library.</div>
+            </li>
+          </ul>
+          <div class="format-cloud" aria-label="Supported file formats">
+            <span class="format-chip">PDF</span>
+            <span class="format-chip">DOCX</span>
+            <span class="format-chip">PPTX</span>
+            <span class="format-chip">XLSX</span>
+            <span class="format-chip">MD</span>
+            <span class="format-chip">TXT</span>
+            <span class="format-chip">CSV</span>
+            <span class="format-chip">TSV</span>
+            <span class="format-chip">HTML</span>
+            <span class="format-chip">RTF</span>
+            <span class="format-chip is-plus">+ Folders</span>
+          </div>
+          <a class="link-arrow" href="demo.html?tour=library">Search the sample library <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+
+        <div class="feature-visual reveal">
+          <div class="mock-panel library-mock" role="img" aria-label="Illustrative library search returning two excerpts from Cell Division, Chapter 8, with a total of 1,842 of 12,000 characters.">
+            <div class="mock-top">
+              <div class="mock-who">
+                <span class="mock-avatar"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
+                <div>
+                  <strong>Study library</strong>
+                  <span>4 documents · 12 chunks · on this Mac</span>
+                </div>
+              </div>
+              <span class="pill pill-success">FTS5 ready</span>
+            </div>
+
+            <div class="fake-search">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <span>why do chromosomes condense before mitosis?</span>
+            </div>
+
+            <div class="result-card">
+              <div class="result-title">Cell Division — Chapter 8</div>
+              <div class="result-loc">[Source: Cell Division — Chapter 8, Page 1]</div>
+              <p>During <mark>prophase</mark>, chromatin condenses into visible <mark>chromosomes</mark>, each made of two sister chromatids held together at a centromere. Condensing keeps the long DNA molecules from tangling…</p>
+            </div>
+            <div class="result-card">
+              <div class="result-title">Cell Division — Chapter 8</div>
+              <div class="result-loc">[Source: Cell Division — Chapter 8, Page 2]</div>
+              <p>Before <mark>mitosis</mark> begins, DNA replication in S phase produces two copies of every <mark>chromosome</mark>. The cell then pauses at checkpoints to check for damage before committing to division…</p>
+            </div>
+
+            <div class="retrieval-meta">
+              <span class="pill">Query terms: why / chromosomes / condense / mitosis</span>
+              <span class="pill pill-accent">2 of 6 excerpts</span>
+              <span class="pill">1,842 / 12,000 chars</span>
+            </div>
+            <p class="mock-foot">Illustrative retrieval from the demo library. The Mac app ranks real chunks with <code>bm25(chunks, 0.0, 4.0, 0.0, 1.0)</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tutor -->
+    <section class="feature" id="tutor" aria-labelledby="tutor-title">
+      <div class="container feature-inner">
+        <div class="feature-copy reveal">
+          <p class="eyebrow">03 · AI tutor</p>
+          <h2 id="tutor-title">A tutor that remembers what you asked two questions ago.</h2>
+          <p>
+            Check handwritten work from a photo, quiz yourself, ask for an explanation, or explain a topic from memory. Each mode keeps its own thread, so a follow-up like "why does that work?" still knows what you're talking about.
+          </p>
+          <ul class="check-list">
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Real conversation memory, per mode.</strong> Check Work, Explain, and Feynman keep separate transcripts. Recent turns travel natively to OpenAI, Anthropic, Gemini, or Ollama — capped at 6 pairs, 18,000 characters, and 6,000 characters per message.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Follow-ups stay grounded.</strong> Retrieval blends your new question with recent turns and pulls fresh excerpts, so short questions still find the right page.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Quizzes stay clean.</strong> Quiz Me generates one interactive question at a time and never sends or records chat history. Right or wrong, the explanation is right there.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Bring your own key.</strong> Cloud keys live in Keychain; grading images are downscaled to 2,048 px and re-encoded before upload. Or point Ollama at localhost — with the caveat that a local model or server may still forward data.</div>
+            </li>
+          </ul>
+          <a class="link-arrow" href="demo.html?tour=tutor">Open the tutor demo <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+
+        <div class="feature-visual reveal">
+          <div class="mock-panel chat-mock" role="img" aria-label="Illustrative Explain chat with a question about vertex form, a grounded answer, a follow-up, and reply.">
+            <div class="chat-head">
+              <span class="chat-mode"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg> Explain · ⌘3</span>
+              <span class="pill pill-accent">Grounded in 2 excerpts</span>
+            </div>
+
+            <div class="chat-stream">
+              <div class="bubble-user">Why does the vertex form make the maximum easy to see?</div>
+
+              <div class="bubble-tutor">
+                <div class="tutor-id"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg> Tutor</div>
+                <p>Write a quadratic in vertex form as <strong>f(x) = a(x − h)² + k</strong>. The squared term is never negative, so when <strong>a &lt; 0</strong> the largest value the function can reach is exactly <strong>k</strong>, at <strong>x = h</strong>. The vertex (h, k) is the peak of the parabola.</p>
+                <p>That is also why the axis of symmetry is the line <strong>x = h</strong>: the two sides mirror each other around the vertex.</p>
+                <div class="turn-meta">Grounded in Quadratic Functions — Notes · Page 1 · 1,406 chars retrieved</div>
+              </div>
+
+              <div class="bubble-user">So for y = −2(x − 3)² + 8, the max is 8 at x = 3?</div>
+
+              <div class="bubble-tutor">
+                <div class="tutor-id"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg> Tutor</div>
+                <p>Exactly. Here <strong>a = −2</strong>, so the parabola opens downward and the vertex <strong>(3, 8)</strong> is a maximum. The domain is all real numbers; the range is <strong>y ≤ 8</strong>.</p>
+                <div class="turn-meta">Follow-up · 1 history pair sent · 2 excerpts retrieved · 1,752 chars retrieved</div>
+              </div>
+            </div>
+
+            <div class="chat-compose-mock">
+              <span>Ask a follow-up…</span>
+              <span class="compose-send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></span>
+            </div>
+            <p class="mock-foot">Illustrative conversation. Provider payloads carry each mode's history natively; the demo site runs a local scripted tutor.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="container modes">
+        <div class="section-head reveal">
+          <p class="eyebrow eyebrow-muted">Four ways to study</p>
+          <h2>Pick the kind of practice you need right now.</h2>
+        </div>
+        <div class="modes-grid">
+          <div class="mode-card reveal">
+            <div class="mode-card-top">
+              <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
+              <kbd>⌘1</kbd>
+            </div>
+            <h3>Check Work</h3>
+            <p>Add a photo of your handwritten steps and ask for feedback against your library before you turn it in.</p>
+          </div>
+          <div class="mode-card reveal">
+            <div class="mode-card-top">
+              <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-quiz"/></svg></span>
+              <kbd>⌘2</kbd>
+            </div>
+            <h3>Quiz Me</h3>
+            <p>Answer multiple-choice questions one at a time. Get the explanation and concept immediately; no chat history is sent.</p>
+          </div>
+          <div class="mode-card reveal">
+            <div class="mode-card-top">
+              <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
+              <kbd>⌘3</kbd>
+            </div>
+            <h3>Explain</h3>
+            <p>Ask about a concept, a passage, or a follow-up. The answer is grounded in retrieved excerpts, with the thread remembered per mode.</p>
+          </div>
+          <div class="mode-card reveal">
+            <div class="mode-card-top">
+              <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-lightbulb"/></svg></span>
+              <kbd>⌘4</kbd>
+            </div>
+            <h3>Feynman</h3>
+            <p>Teach it back from memory with your notes hidden. Feedback points out what is clear, what is missing, and how to tighten it.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deep Focus -->
+    <section class="feature feature--deep" id="deep-focus" aria-labelledby="deep-title">
+      <div class="container feature-inner">
+        <div class="feature-copy reveal">
+          <p class="eyebrow">04 · Deep Focus · Opt-in</p>
+          <h2 id="deep-title">Make quitting a decision, not a reflex.</h2>
+          <p>
+            Flip one switch before a session and leaving changes. Deep Focus stays off by default, applies only to that session, and resets when the session ends — you choose when a block of work should be hard to walk away from.
+          </p>
+
+          <div class="deep-steps" aria-label="Deep Focus exit steps">
+            <div class="deep-step">
+              <span>01</span>
+              <strong>Cool down</strong>
+              <em>2:30 before the exit steps appear</em>
+            </div>
+            <div class="deep-step">
+              <span>02</span>
+              <strong>Reflect</strong>
+              <em>25+ words on why you're stopping</em>
+            </div>
+            <div class="deep-step">
+              <span>03</span>
+              <strong>Type it out</strong>
+              <em>The passage, exactly. Paste is blocked.</em>
+            </div>
+          </div>
+
+          <ul class="check-list">
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Staged exit overlay.</strong> Exit, ⌘Q, and ⌘W open a countdown first. No reflection field, no passage, and no instant-exit button appears until the 2½ minutes are up.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Words that mean something.</strong> Write why you're stopping and what you'll do when you return — at least 25 words, up to 4,000 characters.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Exact means exact.</strong> Type the displayed 343-character passage character for character. Paste, drag-and-drop, and the context menu are blocked, and the passage field rejects newlines and control characters.</div>
+            </li>
+            <li>
+              <span class="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div><strong>Still yours to escape.</strong> ⌃⇧⌘L ends any session immediately, Deep Focus included. Force Quit, logout, and shutdown are never blocked. This is deliberate friction, not a security boundary.</div>
+            </li>
+          </ul>
+          <p class="feature-note">Return to studying discards the attempt: reopening exit starts a fresh cool-down with blank fields. The toggle, cool-down, and fields live in memory only and reset on relaunch.</p>
+          <a class="link-arrow" href="demo.html?tour=deepfocus">Test Deep Focus in the browser demo <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+
+        <div class="feature-visual reveal">
+          <div class="df-mock" role="img" aria-label="Illustration of the Deep Focus exit overlay during its cool-down: a 2:30 countdown, a progress bar, two exit requirements, a passage preview, and an emergency recovery caption.">
+            <div class="df-head">
+              <span class="df-head-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield-lock"/></svg></span>
+              <div>
+                <strong>Deep Focus is on</strong>
+                <span>24:18 remaining in this session</span>
+              </div>
+            </div>
+
+            <div class="df-count-wrap">
+              <div class="df-count">2:30</div>
+              <div class="df-count-label">Cool-down before the exit steps appear</div>
+              <div class="df-bar" aria-hidden="true"><i></i></div>
+            </div>
+
+            <ul class="df-req">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg> Reflect in your own words (25+ words)</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg> Type the passage exactly — paste is disabled</li>
+            </ul>
+
+            <div class="df-passage">
+              Attention is the beginning of devotion. When you choose one task and return to it patiently, you are not merely finishing work; you are practicing the quiet strength of keeping a promise to yourself. <span class="df-fade">Stay here a little longer. Let the next small step be enough…</span>
+            </div>
+            <div class="df-type-row">
+              <span>Type the passage here…<span class="caret"></span></span>
+              <span>0 / 343 chars</span>
+            </div>
+
+            <div class="df-actions-mock">
+              <div class="df-btn-mock is-primary">Return to studying</div>
+              <div class="df-btn-mock is-locked">End session early · locked until all checks pass</div>
+            </div>
+
+            <p class="df-emergency">Emergency recovery: <strong>⌃⇧⌘L</strong> while FocusLock is active. Force Quit and shutdown are never blocked.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow eyebrow-muted">Privacy by architecture</p>
+          <h2 id="privacy-title">Your library stays on your Mac. So does the index.</h2>
+          <p class="section-lead">
+            FocusLock is local-first by design, not by a settings toggle. Your files are read, chunked, hashed, and indexed on-device; only the small set of excerpts needed for a request leaves the machine — and only when you ask.
+          </p>
+        </div>
+
+        <div class="privacy-grid">
+          <div class="flow-panel reveal">
+            <p class="flow-title">
+              What actually leaves your Mac
+              <span class="pill pill-success">Excerpt-bounded</span>
+            </p>
+            <ol class="flow-list">
+              <li class="flow-step">
+                <span class="flow-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
+                <div>
+                  <strong>Your files stay where they are</strong>
+                  <p>FocusLock reads only the files you choose, using security-scoped access. Nothing is uploaded to an account or synced to a server.</p>
+                </div>
+              </li>
+              <li class="flow-step">
+                <span class="flow-icon"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span>
+                <div>
+                  <strong>Indexed locally</strong>
+                  <p>Text, chunks, SHA-256 hashes, and the FTS5 index live in <code>Application Support/FocusLockAI/study-library.sqlite</code> on this Mac.</p>
+                </div>
+              </li>
+              <li class="flow-step is-accent">
+                <span class="flow-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span>
+                <div>
+                  <strong>Only excerpts are considered</strong>
+                  <p>At most six excerpts inside 12,000 characters, each with a title and a page or part label. Never the full library.</p>
+                </div>
+              </li>
+              <li class="flow-step is-accent">
+                <span class="flow-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
+                <div>
+                  <strong>Sent only when you ask</strong>
+                  <p>Your chosen provider receives those excerpts with your question and recent turns. Ollama can stay on localhost — check whether your model forwards data.</p>
+                </div>
+              </li>
+            </ol>
+            <p class="flow-foot">
+              <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>Canvas data, file paths, scratchpad contents, and keys are never added to tutor prompts.</span>
+            </p>
+          </div>
+
+          <div class="reveal">
+            <div class="privacy-cards">
+              <div class="privacy-card">
+                <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>
+                <h3>Secrets in Keychain</h3>
+                <p>API keys and the Canvas token are generic passwords in the login Keychain — never in UserDefaults, files, or source control.</p>
+              </div>
+              <div class="privacy-card">
+                <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-grad"/></svg></span>
+                <h3>Canvas is read-only</h3>
+                <p>GET requests only, redirects rejected, pagination locked to the same origin. Disconnect removes the token and the cached dashboard.</p>
+              </div>
+              <div class="privacy-card">
+                <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+                <h3>No accounts or analytics</h3>
+                <p>The app ships no telemetry and no account system. Network access is limited to the Canvas host you enter and the AI provider you select.</p>
+              </div>
+              <div class="privacy-card">
+                <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg></span>
+                <h3>This site is static</h3>
+                <p>No cookies, trackers, third-party fonts, or remote scripts. The browser demo runs on bundled sample data and sends nothing.</p>
+              </div>
+            </div>
+            <p class="privacy-foot">Cloud requests are still subject to your provider's policies. FocusLock doesn't claim to make OpenAI, Anthropic, or Gemini local — it limits what you send and shows you exactly what that means.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Under the hood -->
+    <section class="section specs" id="specs" aria-labelledby="specs-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow eyebrow-muted">Under the hood</p>
+          <h2 id="specs-title">Small native app. Whole study loop.</h2>
+          <p class="section-lead">
+            Built with SwiftUI, SwiftData, AppKit, PDFKit, SQLite FTS5, and the Security framework — no Electron wrapper, no local web server, no bundled model weights.
+          </p>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-card reveal">
+            <span>Platform</span>
+            <strong>macOS 14+ · Swift 5</strong>
+            <p>Native SwiftUI, SwiftData, Observation, AppKit, PDFKit, ImageIO, Security, IOKit, and SQLite FTS5.</p>
+          </div>
+          <div class="spec-card reveal">
+            <span>Retrieval</span>
+            <strong>6 excerpts · 12,000 chars</strong>
+            <p>Title-weighted BM25 over 1,400-character chunks with 160-character overlap and 16-term quoted OR queries.</p>
+          </div>
+          <div class="spec-card reveal">
+            <span>Tutor memory</span>
+            <strong>6 pairs · 18,000 chars</strong>
+            <p>Per-mode history for Check Work, Explain, and Feynman. One message is capped at 6,000 characters; quiz sends none.</p>
+          </div>
+          <div class="spec-card reveal">
+            <span>Imports</span>
+            <strong>30 MB file · 64 MB entry</strong>
+            <p>PDF, DOCX, PPTX, XLSX, HTML, RTF, CSV, TSV, Markdown, and plain text; folders import recursively.</p>
+          </div>
+          <div class="spec-card reveal">
+            <span>Deep Focus</span>
+            <strong>150 seconds · 25 words</strong>
+            <p>Monotonic cool-down, 4,000-character reflection cap, exact 343-character passage, paste blocked, no instant exit.</p>
+          </div>
+          <div class="spec-card reveal">
+            <span>Verified</span>
+            <strong>181 tests · 0 failures</strong>
+            <p>Debug and Release build with zero Swift warnings; GitHub Actions CI runs both builds and the XCTest suite.</p>
+          </div>
+        </div>
+
+        <div class="hood-grid">
+          <div class="panel reveal">
+            <h3>Pick a provider. Or keep it local.</h3>
+            <p class="panel-sub">Bring your own key for a cloud model, or point FocusLock at Ollama on localhost. Model IDs are validated before saving and before starting.</p>
+            <table class="provider-table">
+              <thead>
+                <tr>
+                  <th scope="col">Provider</th>
+                  <th scope="col">Default model</th>
+                  <th scope="col">Key</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>OpenAI</td>
+                  <td><code>gpt-4o</code></td>
+                  <td>Keychain</td>
+                </tr>
+                <tr>
+                  <td>Anthropic</td>
+                  <td><code>claude-3-5-sonnet-latest</code></td>
+                  <td>Keychain</td>
+                </tr>
+                <tr>
+                  <td>Google Gemini</td>
+                  <td><code>gemini-2.5-flash</code></td>
+                  <td>Keychain</td>
+                </tr>
+                <tr>
+                  <td>Ollama</td>
+                  <td><code>llava</code></td>
+                  <td>localhost</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="provider-note">Default aliases come from the project's original setup and have not been re-verified against live provider catalogs — enter a current model ID in Settings. Gemini expects the bare ID. A local Ollama model or server may still forward data to a third party; FocusLock doesn't guarantee local-only inference.</p>
+          </div>
+
+          <div class="panel code-panel reveal">
+            <div class="code-head">
+              <h3>Run the Mac app</h3>
+              <button class="copy-btn" type="button" data-copy-target="clone-command">
+                <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <p class="panel-sub">Requires macOS 14+ and Xcode 15+ (verified locally with Xcode 27.3 and Swift 6.4.4).</p>
+<pre class="code-block" id="clone-command"><code><span class="c"># clone, open, then press ⌘R in Xcode</span>
+git clone https://github.com/Sollama123/FocusLockAI.git
+cd FocusLockAI
+open FocusLockAI.xcodeproj</code></pre>
+            <ol class="build-steps">
+              <li><span>1</span> Choose the <strong>FocusLockAI</strong> scheme and <strong>My Mac</strong>. Keep the ad-hoc “Sign to Run Locally” default, or pick your team.</li>
+              <li><span>2</span> Add a provider key in Settings, or choose Ollama to keep requests on localhost. Drop study files into Setup.</li>
+              <li><span>3</span> Toggle <strong>Deep Focus</strong> if you want a hard-to-exit session, then press <code>⌘↩</code> to start.</li>
+            </ol>
+            <p class="provider-note">Want to poke at this site locally? Run <code>python3 -m http.server 4173 -d website</code> from the repo and open <code>http://localhost:4173</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-head center reveal">
+          <p class="eyebrow eyebrow-muted">Questions</p>
+          <h2 id="faq-title">The short answers.</h2>
+          <p class="section-lead">What the demo is, what leaves your Mac, and how Deep Focus behaves when you really want out.</p>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq-item">
+            <summary>Is the browser demo the real Mac app?</summary>
+            <div class="faq-answer">
+              <p>No. The demo is a self-contained simulation that runs entirely in your browser with bundled sample notes, a sample Canvas dashboard, and a scripted tutor. It mirrors the real flows — library search, per-mode chats, quiz, both exit overlays, and the 150-second Deep Focus cool-down — so you can try the whole loop without installing anything.</p>
+              <p>The native app connects to real AI providers and your real Canvas account; the demo makes no network requests.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does FocusLock send my whole library to an AI provider?</summary>
+            <div class="faq-answer">
+              <p>No. For each request it retrieves at most six excerpts within 12,000 characters, wraps them in <code>&lt;reference_material&gt;</code>, and sends them with your message and recent conversation turns. The full library, file paths, scratchpad, Canvas data, and keys never enter the request.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does multi-turn chat work across providers?</summary>
+            <div class="faq-answer">
+              <p>Check Work, Explain, and Feynman each keep their own transcript. Complete user/assistant pairs are sent natively in each provider's format (the assistant role becomes <code>model</code> for Gemini), capped at six pairs, 18,000 characters total, and 6,000 characters per message. Quiz Me sends no history. Follow-up retrieval mixes recent turns into the search query.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can I use FocusLock without a cloud API key?</summary>
+            <div class="faq-answer">
+              <p>Yes, if you run Ollama at <code>http://localhost:11434</code>. Choose Ollama and a vision-capable model such as <code>llava</code>; no cloud API key is needed. A local server or model may still forward data to a third party, so FocusLock does not promise local-only inference.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What can Deep Focus actually prevent?</summary>
+            <div class="faq-answer">
+              <p>It adds deliberate friction: a 2½-minute cool-down, a 25-word reflection, and exact typing of a 343-character passage with paste blocked. There is no immediate-exit button in the overlay, and <strong>End session early</strong> stays disabled until all three checks pass.</p>
+              <p>It is not a security boundary. <code>⌃⇧⌘L</code> ends the session immediately, and Force Quit, logout, and shutdown are never blocked. Normal sessions keep their easier typing challenge and immediate recovery button.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does Deep Focus remember my cool-down if I go back to studying?</summary>
+            <div class="faq-answer">
+              <p>No. Choosing <strong>Return to studying</strong> discards the attempt, so the next exit request starts a fresh cool-down with blank fields. The toggle resets after every session, and all Deep Focus state is in memory only — it is off after relaunch.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What happens to my Canvas data?</summary>
+            <div class="faq-answer">
+              <p>The token is stored in Keychain under <code>canvas-token</code> and used only for <code>GET</code> requests to the Canvas host you enter. The latest dashboard is cached at <code>Application Support/FocusLockAI/canvas-dashboard.json</code>; Disconnect deletes both. Canvas data is never sent to the tutor.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Which files can I import, and where is the library stored?</summary>
+            <div class="faq-answer">
+              <p>PDF (selectable text), DOCX, PPTX, XLSX, HTML, RTF, CSV, TSV, Markdown, and plain text, plus folders. Files are capped at 30 MB and Office archive entries at 64 MB. Text is chunked and indexed in <code>Application Support/FocusLockAI/study-library.sqlite</code>; duplicate content is skipped by SHA-256 hash. Scanned PDFs need OCR and are not supported yet.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can I build it myself?</summary>
+            <div class="faq-answer">
+              <p>Yes. Clone the public repository, open <code>FocusLockAI.xcodeproj</code> in Xcode 15 or newer on macOS 14 or newer, choose your signing team or keep the ad-hoc <strong>Sign to Run Locally</strong> default, and press <code>⌘R</code>. The same repository contains this website under <code>website/</code>.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="final-cta-wrap" aria-labelledby="cta-title">
+      <div class="container">
+        <div class="final-cta reveal">
+          <p class="eyebrow">The whole study loop</p>
+          <h2 id="cta-title">Ready to study on purpose?</h2>
+          <p>Try the interactive demo in your browser right now, or clone the native Mac app and point it at your own courses and notes.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-large" href="demo.html">
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>
+              Try the interactive demo
+            </a>
+            <a class="btn btn-secondary btn-large" href="https://github.com/Sollama123/FocusLockAI" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+              View source on GitHub
+            </a>
+          </div>
+          <p class="fineprint">Demo runs entirely in your browser with sample data and a scripted tutor · no account · no network requests.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="FocusLock AI — back to top">
+            <svg class="icon brand-mark" aria-hidden="true"><use href="#i-scope"/></svg>
+            <span class="brand-name">FocusLock</span>
+            <span class="brand-ai">AI</span>
+          </a>
+          <p>A native macOS study workspace: private full-text library, Canvas deadlines, a multi-turn AI tutor, and an opt-in Deep Focus exit mode.</p>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="demo.html">Interactive demo</a></li>
+            <li><a href="https://github.com/Sollama123/FocusLockAI" target="_blank" rel="noopener">Source on GitHub</a></li>
+            <li><a href="https://github.com/Sollama123/FocusLockAI#readme" target="_blank" rel="noopener">README</a></li>
+            <li><a href="https://github.com/Sollama123/FocusLockAI/actions" target="_blank" rel="noopener">CI runs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Explore</h3>
+          <ul>
+            <li><a href="#canvas">Canvas</a></li>
+            <li><a href="#library">Study library</a></li>
+            <li><a href="#tutor">AI tutor</a></li>
+            <li><a href="#deep-focus">Deep Focus</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> FocusLock AI. Native macOS app at <code>com.focuslock.FocusLockAI</code>.</span>
+        <span>Static site — no cookies, analytics, or third-party requests. <a href="demo.html">Try the demo</a>.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
+</｜DSML｜ parameter四个人

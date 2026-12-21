@@ -19,6 +19,16 @@
 5. **Read notes and use the AI study partner.** The notes reader shows the library index and retrieved text; check handwritten work from a photo, generate multiple-choice quizzes, explain selected passages, or run a Feynman recall test. Explain, Feynman, and Check Work keep a per-mode conversation: follow-up questions send recent turns to the provider and are answered against excerpts retrieved with the recent conversation in mind. Quiz stays an interactive single-question loop and sends and records no chat history.
 6. **Finish with a saved session summary** — focus time, accuracy, self-reported confident concepts, Markdown export, and Anki CSV export. If the final save fails, the summary offers retry and manual export. Interrupted sessions are listed in Setup for review and are never reopened automatically. Ending early normally uses a typing challenge with an accessible immediate-recovery button; in Deep Focus it requires a 2½-minute cool-down, a written reflection, and typing a passage exactly, with paste blocked. `⌃⇧⌘L` remains an immediate emergency exit in both modes.
 
+## Website and browser demo
+
+A static product site and a self-contained interactive demo live in [`website/`](website/) and are deployed with GitHub Pages: **https://sollama123.github.io/FocusLockAI/** (demo at [`/demo.html`](https://sollama123.github.io/FocusLockAI/demo.html)).
+
+- No build step, dependencies, external fonts, scripts, or trackers. The demo runs entirely in the browser with bundled sample data and a local scripted tutor; it never contacts Canvas, an AI provider, or any other network endpoint.
+- It mirrors the app's whole study loop: sample Canvas dashboard, searchable sample library (plus `.txt`/`.md`/`.csv`/`.tsv`/`.html` imports up to 2 MB and a pasted note saved in `localStorage`), Check Work / Quiz Me / Explain / Feynman, the normal 32-character exit challenge, the Deep Focus 2½-minute cool-down with reflection and exact typed passage, and the session summary with Markdown and Anki CSV exports.
+- Local preview: `python3 -m http.server 4173 -d website` and open `http://127.0.0.1:4173/`.
+- Deep-link tours: `demo.html?tour=canvas`, `?tour=library`, `?tour=tutor`, `?tour=deepfocus`.
+- The demo is a local simulation labeled as such in the UI; it does not change the native app, its sandbox entitlements, or its Keychain-backed credentials.
+
 ## Quick start
 
 Requirements:
