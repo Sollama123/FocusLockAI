@@ -9,30 +9,30 @@
 </p>
 
 <p align="center">
-  <a href="https://sollama123.github.io/"><b>Website &rarr; sollama123.github.io</b></a>
+  <a href="https://sollama123.github.io/FocusLockAI/"><b>Website</b></a>
   &nbsp;·&nbsp;
-  <a href="https://sollama123.github.io/demo.html"><b>Interactive browser demo</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://sollama123.github.io/FocusLockAI/">Project mirror</a>
+  <a href="https://sollama123.github.io/FocusLockAI/demo.html"><b>Interactive browser demo</b></a>
 </p>
-
-> **Phase 2 status:** Canvas integration, a persistent on-device study library with retrieval, multi-turn tutor chat, and an opt-in Deep Focus exit mode are implemented on `development/phase-1-stabilization` and merged to `main` (Phase 2 code at `4bebbc3`, following Phase 1 stabilization at `cbaa1f2`; this README update is a docs-only commit on top). Verified locally with Xcode 27.3 (`27C47`), Swift 6.4.4, and the macOS 27.3 SDK: Debug and Release builds succeed with zero Swift compiler warnings, **181 deterministic XCTest cases pass with 0 failures**, and a locally signed Release app (`Sign to Run Locally` / ad-hoc) passes `codesign --verify --deep --strict` and launched to the real 1080×820 Setup screen showing the Canvas, study-library, and Deep Focus sections. GitHub Actions CI passed on `main` for the Canvas (`50551032452`), library (`50553473585`), multi-turn tutor (`50553985277`), and Deep Focus (`50554913297`) commits. Live Canvas sync, live provider calls, and manual fullscreen locked-session QA were not exercised in this environment. See [Validation performed](#validation-performed).
 
 ## What it does
 
-1. **Connect Canvas (optional, read-only).** Enter your school's Canvas address and an API token in the in-app Connect Canvas sheet. FocusLock shows current grades, missing work, and upcoming deadlines, refreshes only when you press Sync, and stores the token in Keychain. Disconnecting removes the token, in-memory dashboard, and cached snapshot.
-2. **Build a persistent study library.** Add files or folders (drag and drop included) or paste notes. FocusLock extracts text locally, stores it in a private SQLite full-text library, skips duplicates by content hash, and reports progress for cancellable imports. A 30 MB per-file cap applies to every format; Office archives are unpacked with a 64 MB per-entry limit.
-3. **Pick a session length, an AI provider, and optionally Deep Focus.** Provider, per-provider model, and duration are remembered locally; model identifiers are validated before saving and before starting. Deep Focus is a session-only, default-off toggle.
-4. **Start a focus session.** FocusLock saves the session first, replaces the main window with a fullscreen study workspace, hides the Dock and menu bar, and shows a quiet timer curtain on secondary displays. If startup or display maintenance fails, FocusLock rolls back or exits fail-open instead of trapping the user. In Deep Focus, the workspace HUD shows a Deep Focus badge.
-5. **Read notes and use the AI study partner.** The notes reader shows the library index and retrieved text; check handwritten work from a photo, generate multiple-choice quizzes, explain selected passages, or run a Feynman recall test. Explain, Feynman, and Check Work keep a per-mode conversation: follow-up questions send recent turns to the provider and are answered against excerpts retrieved with the recent conversation in mind. Quiz stays an interactive single-question loop and sends and records no chat history.
-6. **Finish with a saved session summary** — focus time, accuracy, self-reported confident concepts, Markdown export, and Anki CSV export. If the final save fails, the summary offers retry and manual export. Interrupted sessions are listed in Setup for review and are never reopened automatically. Ending early normally uses a typing challenge with an accessible immediate-recovery button; in Deep Focus it requires a 2½-minute cool-down, a written reflection, and typing a passage exactly, with paste blocked. `⌃⇧⌘L` remains an immediate emergency exit in both modes.
+1. **Pick a length and press Start** (`⌘↩`). Nothing else is required. The session is saved first, then a fullscreen workspace replaces the window, the Dock and menu bar are hidden, and other displays show a timer curtain.
+2. **Study.** Open any library document in the reader, take quick notes (`⌘J`), and use the tutor: Check Work (photo of your working), Quiz Me, Explain, or Feynman. Explain, Feynman and Check Work keep a per-mode conversation.
+3. **Leave when you need to.** A normal session ends with one confirmation. Deep Focus (opt-in, one session at a time) requires a 2½-minute cool-down, a 25-word reflection and typing a passage exactly. `⌃⇧⌘L` ends any session immediately, even while another app is active.
+4. **Look back.** Recent sessions are listed on the Setup screen with focused time, quiz results, notes, Markdown export and Anki CSV export.
+
+Optional extras, set up before a session:
+
+- **Study material:** add files or folders (PDF, Word, PowerPoint, Excel, HTML, RTF, CSV, Markdown, text; 30 MB per file) or paste notes. Text is indexed on this Mac in a SQLite full-text library.
+- **AI tutor:** OpenAI, Anthropic, Google Gemini (your own API key, kept in Keychain) or Ollama. Without a key you can still focus.
+- **Canvas (read-only):** grades, missing work and upcoming deadlines, synced only when you press Sync.
 
 ## Website and browser demo
 
-A static product site and a self-contained interactive demo live in [`website/`](website/) and are deployed with GitHub Pages: **https://sollama123.github.io/** (demo at [`https://sollama123.github.io/demo.html`](https://sollama123.github.io/demo.html)) — also served at `https://sollama123.github.io/FocusLockAI/`.
+A static product site and a self-contained interactive demo live in [`website/`](website/) and are deployed with GitHub Pages: **https://sollama123.github.io/FocusLockAI/** ([demo](https://sollama123.github.io/FocusLockAI/demo.html)).
 
 - No build step, dependencies, external fonts, scripts, or trackers. The demo runs entirely in the browser with bundled sample data and a local scripted tutor; it never contacts Canvas, an AI provider, or any other network endpoint.
-- It mirrors the app's whole study loop: sample Canvas dashboard, searchable sample library (plus `.txt`/`.md`/`.csv`/`.tsv`/`.html` imports up to 2 MB and a pasted note saved in `localStorage`), Check Work / Quiz Me / Explain / Feynman, the normal 32-character exit challenge, the Deep Focus 2½-minute cool-down with reflection and exact typed passage, and the session summary with Markdown and Anki CSV exports.
+- It mirrors the app's whole study loop: sample Canvas dashboard, searchable sample library (plus `.txt`/`.md`/`.csv`/`.tsv`/`.html` imports up to 2 MB and a pasted note saved in `localStorage`), Check Work / Quiz Me / Explain / Feynman, the exit confirmation, the Deep Focus 2½-minute cool-down with reflection and exact typed passage, and the session summary with Markdown and Anki CSV exports.
 - Local preview: `python3 -m http.server 4173 -d website` and open `http://127.0.0.1:4173/`.
 - Deep-link tours: `demo.html?tour=canvas`, `?tour=library`, `?tour=tutor`, `?tour=deepfocus`.
 - The demo is a local simulation labeled as such in the UI; it does not change the native app, its sandbox entitlements, or its Keychain-backed credentials.
@@ -53,7 +53,7 @@ Steps:
 3. In **Signing & Capabilities**, either choose your Development Team or keep the ad-hoc **Sign to Run Locally** default. A stable Development Team gives the most predictable local Keychain access across rebuilds.
 4. Build and run with `⌘R`.
 5. Open **Settings** in the app, choose a provider, enter a valid model identifier, and enter an API key. API keys are never displayed after saving and are stored only in Keychain. Optionally press **Connect Canvas** in Setup and enter your school's Canvas address and an API token created in Canvas; the token is entered only in the app's secure field, stored in Keychain, and never belongs in source files or chat.
-6. Add materials, choose a duration, optionally turn on **Deep Focus**, and press **Start Focus Session** (`⌘↩`).
+6. Choose a duration and press **Start Focus Session** (`⌘↩`). Materials and Deep Focus are optional.
 
 The target includes App Sandbox, outgoing network access, and user-selected file read/write entitlements. `Info.plist` allows local networking only, so Ollama can be reached over `http://localhost:11434` without disabling App Transport Security globally.
 
@@ -62,11 +62,11 @@ The target includes App Sandbox, outgoing network access, and user-selected file
 | Provider | Default model | API key |
 |---|---|---|
 | OpenAI | `gpt-4o` | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
-| Anthropic | `claude-3-5-sonnet-latest` | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) |
+| Anthropic | `claude-sonnet-5-5` | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) |
 | Google Gemini | `gemini-2.5-flash` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 | Ollama | `llava` | Not required |
 
-The default aliases above are preserved from the original app and were not re-verified against live provider catalogs. Model names change: enter a currently available identifier for the selected provider in Settings. Gemini expects the bare model ID (for example `gemini-2.5-flash`, not `models/gemini-2.5-flash`). Ollama names may include namespaces, tags, and ports (for example `library/llava:latest`), but path traversal, double slashes, trailing slashes, and whitespace are rejected.
+The defaults other than Anthropic come from the original app and have not been verified against live provider catalogs. Model names change: enter a currently available identifier for the selected provider in Settings. Gemini expects the bare model ID (for example `gemini-2.5-flash`, not `models/gemini-2.5-flash`). Ollama names may include namespaces, tags, and ports (for example `library/llava:latest`), but path traversal, double slashes, trailing slashes, and whitespace are rejected.
 
 ### Canvas connection
 
@@ -98,29 +98,9 @@ xcodebuild \
   test
 ```
 
-The suite contains **181 tests across 27 `XCTestCase` classes in 12 test files**, covering provider validation, streaming parsers, error mapping, preferences, document importing, Office extractors, chunking and FTS5 retrieval, persistent library behavior, Canvas configuration/parsing/errors/client pagination/store, multi-turn conversation history and provider payloads, Deep Focus policy and paste-blocking delegates, focus timing, and study-store startup/tutor/recovery flows.
+Under XCTest the app starts with no window and no production store.
 
 CI is defined in `.github/workflows/macos-ci.yml` (Debug build, Release build, unit tests; no secrets, read-only token).
-
-## Feature scope
-
-| Area | Included |
-|---|---|
-| Interface | Native SwiftUI macOS interface with the obsidian/indigo FocusLock design system, 1080×820 Setup window with Canvas card, study-library drop zone, Deep Focus section, setup history footer with day streak and focused time, interrupted-session review banner |
-| Canvas | Read-only `GET` client, explicit Sync, Keychain token (`canvas-token`), secure in-app Connect Canvas sheet, cached dashboard JSON, same-origin pagination guard, redirect rejection, grades / missing work / upcoming deadlines, disconnect cleanup |
-| Study library | Persistent SQLite FTS5 library (`porter unicode61`), SHA-256 content-hash duplicate detection, up to 1,400-character chunks with 160-character overlap and location labels, BM25 ranking with title weighting, safe quoted OR queries, 6-excerpt retrieval within a 12,000-character reference budget |
-| Ingestion | PDF selectable text with page markers, TXT, Markdown, CSV/TSV, HTML, RTF, DOCX/PPTX/XLSX via a pure-Swift ZIP reader and `XMLParser`, recursive folder import, drag and drop, 30 MB per-file cap, 64 MB per ZIP-entry cap, PNG/JPEG/HEIC images, clipboard image paste, 2,048 px JPEG normalization, duplicate skipping, cancellable progress |
-| Focus workspace | Borderless fullscreen study window, progress HUD with Deep Focus badge, hidden Dock/menu bar, secondary display curtains, generation-aware dynamic display-change handling, fail-open exit when the workspace or a display cannot be maintained |
-| Focus integrity | Monotonic-based focus accounting, sleep-gap exclusion, idle pause after 180 seconds, display-sleep prevention, voluntary typing-challenge exit, accessible immediate recovery button, and app-local `⌃⇧⌘L` recovery |
-| Deep Focus | Default-off, session-scoped toggle; 2½-minute monotonic cool-down; 25-word reflection (4,000-character cap); exact typing of a long single-line ASCII passage; paste blocked in both fields; staged overlay without an immediate-exit button; exit resets the toggle; emergency shortcut and Force Quit/shutdown unaffected |
-| Session safety | Transactional session start (save before workspace opens; rollback on presentation failure), duplicate-start guard, idempotent cleanup, stale callback rejection via generation tokens |
-| Security | App Sandbox entitlements, Keychain storage for API keys and the Canvas token, redirect blocking, ephemeral `URLSession`, same-origin Canvas pagination checks, security-scoped file access |
-| AI | Streaming requests for OpenAI, Anthropic, Google Gemini, and Ollama using native `URLSession`; provider-specific stream parsing for fragmented chunks, CRLF, terminal states, truncation, safety blocks, incomplete/empty/malformed responses; safe error mapping that never embeds raw provider bodies |
-| Tutor modes | Handwritten-work vision grading, interactive multiple-choice quizzes, explanations, Feynman recall evaluation; per-mode drafts, messages, and responses; multi-turn history for Check Work, Explain, and Feynman (6 pairs / 18,000 characters / 6,000 characters per message); quiz sends no history; follow-up retrieval combines recent turns; cancellable requests, prompt recovery, friendly quiz regeneration errors |
-| Persistence | Existing SwiftData models unchanged (`StudySession`, `StudyNote`, `Flashcard`, `WorkSubmission`); session notes store a lightweight library index plus personal pasted notes; library bodies live in SQLite; Canvas snapshot cached as JSON; incremental focus/scratchpad checkpoints, immediate quiz/confidence/submission saves, save-failure retry, interrupted-session recovery listing |
-| Session end | Summary sheet, Markdown export, Anki-compatible CSV export |
-
-Intentionally deferred: macOS Continuity Camera capture, synthesized brown noise, clickable PDF page citations, OCR for scanned PDFs, semantic/embedding retrieval and reranking, adaptive mastery models, spaced repetition, embeddings/vector databases as a service, authentication/billing, analytics, ambient audio, system-level blocking, and privileged helpers.
 
 ## Keyboard shortcuts
 
@@ -137,7 +117,7 @@ Intentionally deferred: macOS Continuity Camera capture, synthesized brown noise
 | `⌘W` / `⌘Q` | Request early exit during a session (typing challenge normally; Deep Focus cool-down, reflection, and passage in Deep Focus) |
 | `⌃⇧⌘L` | Immediate emergency recovery — ends the session without a challenge, including Deep Focus |
 
-The normal-mode exit overlay offers a 32-character manual typing challenge, **End session early**, **Return to studying**, and an accessible **End session immediately** button. In Deep Focus the overlay instead opens with a 2½-minute cool-down, then requires a 25-word reflection and typing the displayed passage exactly; both fields block paste, drag-and-drop, and the context menu. Exit friction is behavioral, not a security boundary: Force Quit, logout, and shutdown are never disabled.
+The normal-mode exit overlay offers **Keep studying** and **End session**. In Deep Focus the overlay instead opens with a 2½-minute cool-down, then requires a 25-word reflection and typing the displayed passage exactly; both fields block paste, drag-and-drop, and the context menu. Exit friction is behavioral, not a security boundary: Force Quit, logout, and shutdown are never disabled.
 
 ## Design decisions
 
@@ -152,8 +132,8 @@ The emergency exit (`⌃⇧⌘L`) ends the session immediately and restores the 
 - **Opt-in and session-scoped.** `StudyStore.deepFocusEnabled` defaults to `false`, is shown as a switch in Setup with an explanation of the exit requirements, and is passed to `WindowLockManager.start(duration:deepFocus:...)`. `WindowLockManager.isDeepFocus` drives the HUD badge and overlay choice while the lock is active, and is cleared on finish or startup rollback. Finishing a session resets the toggle to `false`, so the next session defaults to a normal focus session.
 - **Staged exit overlay.** The HUD Exit button, `⌘W`, and `⌘Q` open `DeepFocusExitView` instead of `EmergencyExitView`. It first shows a monotonic 150-second cool-down countdown (2:30) and lists the requirements. The reflection and passage fields appear only after the cool-down reaches 0. There is no immediate-exit button in this overlay.
 - **Exit requirements.** `DeepFocusExitPolicy.canExit` requires all three: the cool-down has elapsed, the reflection contains at least 25 word tokens (whitespace/punctuation-only tokens do not count; 4,000-character cap), and the typed passage equals the displayed single-line ASCII passage exactly. **End session early** stays disabled until all three pass. **Return to studying** or Escape dismisses the overlay; a later exit request starts a fresh cool-down with blank fields because the attempt state lives in the overlay.
-- **Paste blocking.** Both fields use `DeepFocusEntryField`, backed by the shared `ManualOnlyTextView` (`NSTextView` subclass). It overrides `paste(_:)`, `pasteAsPlainText(_:)`, `pasteAsRichText(_:)`, blocks `⌘V` in `performKeyEquivalent`, returns `nil` from `menu(for:)`, unregisters dragged types, refuses `readSelection(from:type:)`, and disables automatic substitutions, spelling, grammar, and text completion. Its delegate rejects any replacement string longer than one character unless an input method has marked text, rejects newlines, tabs, carriage returns, and non-printable/non-ASCII characters in the passage, and enforces the character caps. The same `ManualOnlyTextView` backs the normal-mode challenge field.
-- **Emergency paths unchanged.** The local key monitor still calls `finish(completed: false)` directly for `⌃⇧⌘L` regardless of overlay state. `⌘H` and `⌘M` remain suppressed during a session; Force Quit, logout, and shutdown are untouched. The normal-mode `EmergencyExitView` keeps its current challenge, immediate-recovery button, and caption.
+- **Paste blocking.** Both fields use `DeepFocusEntryField`, backed by the shared `ManualOnlyTextView` (`NSTextView` subclass). It overrides `paste(_:)`, `pasteAsPlainText(_:)`, `pasteAsRichText(_:)`, blocks `⌘V` in `performKeyEquivalent`, returns `nil` from `menu(for:)`, unregisters dragged types, refuses `readSelection(from:type:)`, and disables automatic substitutions, spelling, grammar, and text completion. Its delegate rejects any replacement string longer than one character unless an input method has marked text, rejects newlines, tabs, carriage returns, and non-printable/non-ASCII characters in the passage, and enforces the character caps.
+- **Emergency paths unchanged.** The local key monitor still calls `finish(completed: false)` directly for `⌃⇧⌘L` regardless of overlay state. `⌘H` and `⌘M` remain suppressed during a session; Force Quit, logout, and shutdown are untouched. A system-wide hot key covers the same shortcut while another app is frontmost.
 
 ### Timer accounting
 
@@ -269,19 +249,6 @@ FocusLockAITests/
 
 `FocusLockAI.xcodeproj` is committed with a shared scheme, an app target, and a hosted unit-test target. A 1024px preview of the app icon lives in `docs/AppIcon-1024.png`.
 
-## Validation performed
-
-Environment: macOS 27.0.1 (`26A434`), Xcode 27.3 (`27C47`), Swift 6.4.4, arm64, macOS SDK 27.3. Phase 1 stabilization was committed at `cbaa1f2`; Phase 2 milestones were committed as Canvas `58a9c46`, persistent library `f70f043`, multi-turn tutor `e252c00`, and Deep Focus `4bebbc3`; both `main` and `development/phase-1-stabilization` contain these commits, with the README documentation update applied on top.
-
-- **CI (GitHub Actions):** workflow runs on `main` for the Canvas (`50551032452`), library (`50553473585`), multi-turn tutor (`50553985277`), and Deep Focus (`50554913297`) commits all completed with `success` (Debug build, Release build, unit tests; no secrets).
-- **Debug build (real Xcode):** `xcodebuild -project FocusLockAI.xcodeproj -scheme FocusLockAI -configuration Debug -destination 'platform=macOS' -derivedDataPath .build/DerivedData-Dev CODE_SIGNING_ALLOWED=NO build` — `** BUILD SUCCEEDED **`, zero Swift compiler warnings (only the informational AppIntents metadata note because the app does not link `AppIntents.framework`).
-- **Release build (real Xcode, signed):** `xcodebuild -project FocusLockAI.xcodeproj -scheme FocusLockAI -configuration Release -destination 'platform=macOS' -derivedDataPath .build/DerivedData-Signed build` — `** BUILD SUCCEEDED **`, zero Swift compiler warnings.
-- **Unit tests (real Xcode test host):** `xcodebuild -project FocusLockAI.xcodeproj -scheme FocusLockAI -configuration Debug -destination 'platform=macOS' -derivedDataPath .build/DerivedData-Dev test` — `** TEST SUCCEEDED **`, **181 tests executed, 0 failures** across 27 `XCTestCase` classes in 12 test files: provider validation / stream parsing / error mapping (28), Canvas configuration, parsing, errors, client transport, and store (35), tutor conversation limits, provider payloads, and store conversations (14), Deep Focus policy, entry-field delegates, toggle reset, and lock-manager defaults (12), document importer including folder imports and format coverage (12), focus timer and session generation (10), document chunking / retrieval / persistent library (17), Office extractors (9), app preferences (6), study-store startup and recovery (12), study-store tutor and quiz flows (9), and study support / analytics / exports / Markdown (17).
-- **Signed app:** the Release build is signed with ad-hoc **Sign to Run Locally** (identifier `com.focuslock.FocusLockAI`, hardened runtime flag present). `codesign --verify --deep --strict --verbose=2` reports `valid on disk` and `satisfies its Designated Requirement`; embedded entitlements include App Sandbox, outgoing network client, and user-selected file read/write. The fresh binary contains the Phase 2 strings (`Start Deep Focus Session`, `study-library.sqlite`, `canvas-dashboard.json`) and was copied to `/Users/samuelkaplan/AgentWorkspace/documents/FocusLockAI.app`.
-- **Real app launch:** the signed copy was launched with `open`; `pgrep` confirmed the process under `documents/FocusLockAI.app`. `CGWindowListCopyWindowInfo` reported the real `FocusLock AI` window at 1080×820 points, and a window-only `screencapture -l` image (2,160×1,640 pixels at 2×) was inspected. It showed the obsidian/indigo Setup screen with the **Canvas** "Connect your Canvas account" card, the **Study Library** "Drop files or folders here" zone with Add files / Add folder / Paste notes and the local-indexing caption, the 25 / 50 / 90 / 120 minute presets with 50 minutes selected, the **AI Tutor** row showing OpenAI `gpt-4o`, and the **Deep Focus** section heading at the bottom of the visible viewport. The launched app was terminated afterward. The unrelated `FocusLockPreview` app in scratch was not used for this verification.
-- **Static project checks:** `plutil -lint` passed for `Info.plist`, `FocusLockAI.entitlements`, and `project.pbxproj`; `git diff --check` passed.
-- **Not run / not verified:** live Canvas sync (no Canvas hostname or token was available; the token must be entered in the app's secure field), live OpenAI/Anthropic/Gemini/Ollama calls (no paid/authenticated provider calls or secrets were used), real Keychain save/read/delete flows for a Canvas token, fullscreen lock takeover and secondary-display curtains in the running app, keyboard-monitor behavior (`⌃⇧⌘L`, `⌘Q`, `⌘W`, `⌘H`, `⌘M`), the Deep Focus overlay's cool-down / reflection / exact-passage workflow and paste blocking inside a real locked session (automatically launching a locked fullscreen session is outside this environment's policy), Force Quit/logout/shutdown behavior, and Developer ID signing or notarization. Deep Focus policy gates, delegate paste/newline/cap rules, toggle reset, and lock-manager defaults are covered by unit tests; the overlay itself is implemented but only build-checked.
-
 ## Known limitations
 
 - **Canvas:** live account behavior has not been exercised. The token inherits the access of the Canvas account that created it, and some schools disable student API tokens. FocusLock only reads the current user, active courses, assignments, and missing submissions; it does not open assignment details or modify anything in Canvas. The last dashboard is cached as local JSON under Application Support so it remains readable without FocusLock's network; Disconnect removes that cache.
@@ -289,7 +256,7 @@ Environment: macOS 27.0.1 (`26A434`), Xcode 27.3 (`27C47`), Swift 6.4.4, arm64, 
 - **Retrieval:** search is lexical FTS5/BM25 with Porter stemming, not semantic or embedding-based, so synonyms and conceptually related wording can be missed. Each request sees at most 6 excerpts within 12,000 characters total; very large libraries are searched on demand but context stays bounded.
 - **Tutor:** the quiz decoder expects exactly four distinct non-empty options and an integer `correctIndex` from 0 through 3; malformed provider output surfaces a friendly error and can be regenerated. Conversation history is per mode, kept only in memory for the active session, and capped at 6 pairs / 18,000 characters / 6,000 characters per message.
 - **Deep Focus:** it is deliberate friction, not a hard security boundary. Force Quit, logout, shutdown, and `⌃⇧⌘L` remain available by design, and the toggle resets after every session and is off after relaunch. Choosing **Return to studying** discards the current attempt, so re-opening the overlay starts a fresh 2½-minute cool-down with blank reflection and passage fields; exit state is in-memory only.
-- **Default model aliases** (`gpt-4o`, `claude-3-5-sonnet-latest`, `gemini-2.5-flash`, `llava`) are preserved from the original app and have not been re-verified against live provider catalogs; use Settings to enter a currently available model.
+- **Default model names** can be retired by providers; enter a current one in Settings.
 - **Automated coverage:** the test suite is hosted by the app but injects in-memory SwiftData containers, in-memory/temporary SQLite libraries, doubles, and stubs. Real fullscreen window management, keyboard event monitoring, display-change behavior, live `URLSession` transports, and live providers are implemented but not covered by live verification in this environment.
 - **Signing:** the default signing configuration is ad hoc. For distribution outside your Mac, configure a Developer ID/App Store signing identity, appropriate provisioning, notarization, and a Keychain Sharing plan. Local Keychain access on ad-hoc rebuilds can prompt again because the code signature changes; a stable Apple Development team avoids that.
 
