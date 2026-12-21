@@ -1358,6 +1358,10 @@ final class StudyStore {
             }
 
             do {
+                // Publish at most ~20 times a second: per-token mutation re-renders the transcript for no visible gain.
+                var received = ""
+                var lastPublish = ContinuousClock.now
+
                 for try await fragment in self.aiService.stream(input) {
                     try Task.checkCancellation()
 
@@ -1368,8 +1372,16 @@ final class StudyStore {
                         return
                     }
 
-                    self.streamingResponse += fragment
+                    received += fragment
+
+                    if ContinuousClock.now - lastPublish
+                        >= .milliseconds(50) {
+                        self.streamingResponse = received
+                        lastPublish = .now
+                    }
                 }
+
+                self.streamingResponse = received
 
                 try Task.checkCancellation()
 

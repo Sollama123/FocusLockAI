@@ -627,10 +627,10 @@ final class OfficeExtractorTests: XCTestCase {
             names.dropFirst(5),
             names.prefix(4)
         )
-        XCTAssertTrue(expanded.contains(first))
-        XCTAssertTrue(expanded.contains(second))
-        XCTAssertTrue(expanded.contains(third))
-        XCTAssertTrue(expanded.contains(explicitUnsupported))
+        XCTAssertTrue(expanded.map { $0.resolvingSymlinksInPath() }.contains(first.resolvingSymlinksInPath()))
+        XCTAssertTrue(expanded.map { $0.resolvingSymlinksInPath() }.contains(second.resolvingSymlinksInPath()))
+        XCTAssertTrue(expanded.map { $0.resolvingSymlinksInPath() }.contains(third.resolvingSymlinksInPath()))
+        XCTAssertTrue(expanded.map { $0.resolvingSymlinksInPath() }.contains(explicitUnsupported.resolvingSymlinksInPath()))
     }
 
     func testSupportedExtensionsMapToDeclaredTypes() {

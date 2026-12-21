@@ -38,7 +38,7 @@ struct SetupView: View {
 
             RadialGradient(
                 colors: [
-                    FL.accent.opacity(0.09),
+                    FL.accent.opacity(0.05),
                     Color.clear
                 ],
                 center: .top,
@@ -64,8 +64,6 @@ struct SetupView: View {
                             interruptedBanner
                         }
 
-                        CanvasSectionView(canvas: canvas)
-
                         materialSection
 
                         durationSection
@@ -75,6 +73,9 @@ struct SetupView: View {
                         deepFocusSection
 
                         startButton
+
+                        // Optional extra, kept below the start button so the core loop reads top to bottom.
+                        CanvasSectionView(canvas: canvas)
 
                         historyFooter
                     }
@@ -86,7 +87,6 @@ struct SetupView: View {
             }
         }
         .foregroundStyle(FL.primaryText)
-        .preferredColorScheme(.dark)
         .tint(FL.accent)
         .frame(
             minWidth: 820,
@@ -297,7 +297,7 @@ struct SetupView: View {
                     .strokeBorder(
                         isTargeted
                             ? FL.accent
-                            : Color.white.opacity(0.15),
+                            : FL.muted.opacity(0.5),
                         style: StrokeStyle(
                             lineWidth: 1,
                             dash: [6, 5]
@@ -814,6 +814,12 @@ struct SetupView: View {
             )
             .keyboardShortcut(.return, modifiers: .command)
 
+            if !store.hasNotes, !store.isImportingDocuments {
+                Text("Add a file, folder or pasted notes above to enable this button.")
+                    .font(.caption)
+                    .foregroundStyle(FL.secondaryText)
+            }
+
             if store.isImportingDocuments {
                 Text("Wait for imports to finish, or cancel them before starting.")
                     .font(.caption)
@@ -1127,7 +1133,6 @@ struct BYOKSettingsView: View {
         .padding(30)
         .frame(width: 520)
         .background(FL.canvas)
-        .preferredColorScheme(.dark)
         .task(id: store.provider) {
             await refreshStatus()
         }

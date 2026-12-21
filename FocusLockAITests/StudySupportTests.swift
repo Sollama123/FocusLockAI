@@ -1,4 +1,6 @@
 import XCTest
+import SwiftUI
+import AppKit
 @testable import FocusLockAI
 
 @MainActor
@@ -636,5 +638,48 @@ final class StudySupportTests: XCTestCase {
                 hour: hour
             )
         )!
+    }
+}
+
+@MainActor
+final class SetupRenderingTests: XCTestCase {
+    private func render(_ scheme: NSAppearance.Name) throws -> (mean: Double, png: Data) {
+        let container = try makeTestContainer()
+        let view = SetupView(store: makeTestStore())
+            .modelContainer(container)
+        let host = NSHostingView(rootView: view)
+        host.appearance = NSAppearance(named: scheme)
+        host.frame = NSRect(x: 0, y: 0, width: 1_080, height: 820)
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        host.layoutSubtreeIfNeeded()
+
+        let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+
+        var sum = 0.0
+        var count = 0.0
+        for y in stride(from: 0, to: rep.pixelsHigh, by: 8) {
+            for x in stride(from: 0, to: rep.pixelsWide, by: 8) {
+                if let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) {
+                    sum += Double(c.redComponent + c.greenComponent + c.blueComponent) / 3
+                    count += 1
+                }
+            }
+        }
+        return (sum / max(count, 1), try XCTUnwrap(rep.representation(using: .png, properties: [:])))
+    }
+
+    func testSetupScreenRendersInLightAndDark() throws {
+        let light = try render(.aqua)
+        let dark = try render(.darkAqua)
+
+        XCTAssertGreaterThan(light.mean, 0.6, "light appearance should render a light canvas")
+        XCTAssertLessThan(dark.mean, 0.25, "dark appearance should render a dark canvas")
+
+        if let dir = ProcessInfo.processInfo.environment["FL_RENDER_DIR"] {
+            try light.png.write(to: URL(fileURLWithPath: dir + "/setup-light.png"))
+            try dark.png.write(to: URL(fileURLWithPath: dir + "/setup-dark.png"))
+        }
     }
 }

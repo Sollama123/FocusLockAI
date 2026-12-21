@@ -298,13 +298,15 @@ final class WindowLockManager {
         timer?.invalidate()
 
         let newTimer = Timer(
-            timeInterval: 0.25,
+            timeInterval: 0.5,
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.tick(token: token)
             }
         }
+
+        newTimer.tolerance = 0.1
 
         RunLoop.main.add(
             newTimer,

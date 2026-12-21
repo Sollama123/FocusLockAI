@@ -6,13 +6,19 @@ import SwiftData
 struct FocusLockAIApp: App {
     @State private var store = StudyStore()
 
+    init() {
+        // Hosted unit tests must never show a window or a Dock icon.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+        }
+    }
+
     var body: some Scene {
         Window(
             "FocusLock AI",
             id: "focuslock-main"
         ) {
             SetupView(store: store)
-                .preferredColorScheme(.dark)
                 .tint(FL.accent)
         }
         .defaultSize(
