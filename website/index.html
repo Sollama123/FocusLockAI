@@ -8,19 +8,21 @@
 
   <title>FocusLock AI — Study deeply. Leave slowly.</title>
   <meta name="description" content="FocusLock AI is a native, local-first macOS study workspace: a private full-text study library, read-only Canvas deadlines, a multi-turn AI tutor, and an opt-in Deep Focus exit that takes a cool-down, a reflection, and typing a passage exactly.">
-  <link rel="canonical" href="https://sollama123.github.io/">
+  <link rel="canonical" href="https://sollama123.github.io/FocusLockAI/">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FocusLock AI">
   <meta property="og:title" content="FocusLock AI — Study deeply. Leave slowly.">
   <meta property="og:description" content="A quiet fullscreen study workspace with a private on-device library, Canvas deadlines, a multi-turn AI tutor, and opt-in Deep Focus.">
-  <meta property="og:url" content="https://sollama123.github.io/">
-  <meta property="og:image" content="https://sollama123.github.io/assets/og-image.svg">
+  <meta property="og:url" content="https://sollama123.github.io/FocusLockAI/">
+  <meta property="og:image" content="https://sollama123.github.io/FocusLockAI/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="FocusLock AI — Study deeply. Leave slowly.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="FocusLock AI — Study deeply. Leave slowly.">
   <meta name="twitter:description" content="Private on-device study library, Canvas deadlines, multi-turn AI tutor, and opt-in Deep Focus.">
-  <meta name="twitter:image" content="https://sollama123.github.io/assets/og-image.svg">
+  <meta name="twitter:image" content="https://sollama123.github.io/FocusLockAI/assets/og-image.png">
 
   <link rel="icon" type="image/png" href="assets/app-icon.png">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
@@ -34,11 +36,11 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "FocusLock AI",
-    "softwareVersion": "1.0.0",
+    "softwareVersion": "1.1.0",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "macOS 14+",
     "description": "A native, local-first macOS focus workspace with a persistent full-text study library, read-only Canvas deadlines, a multi-turn AI tutor, and an opt-in Deep Focus exit mode.",
-    "url": "https://sollama123.github.io/",
+    "url": "https://sollama123.github.io/FocusLockAI/",
     "downloadUrl": "https://github.com/Sollama123/FocusLockAI"
   }
   </script>
@@ -243,7 +245,7 @@
               sizes="(max-width: 760px) 94vw, (max-width: 1240px) 88vw, 1120px"
               width="1440"
               height="1093"
-              alt="The real FocusLock AI Setup screen: a Canvas connect card, a study library drop zone for files or folders, session length presets, AI tutor provider row, and the Deep Focus section."
+              alt="The FocusLock AI Setup screen: session length presets, an optional study material drop zone, the AI tutor provider, and the Start Focus Session button."
               fetchpriority="high"
             >
           </div>
@@ -835,7 +837,7 @@
                 </tr>
                 <tr>
                   <td>Anthropic</td>
-                  <td><code>claude-3-5-sonnet-latest</code></td>
+                  <td><code>claude-sonnet-5-5</code></td>
                   <td>Keychain</td>
                 </tr>
                 <tr>
@@ -920,7 +922,7 @@ open FocusLockAI.xcodeproj</code></pre>
             <summary>What can Deep Focus actually prevent?</summary>
             <div class="faq-answer">
               <p>It adds deliberate friction: a 2½-minute cool-down, a 25-word reflection, and exact typing of a 343-character passage with paste blocked. There is no immediate-exit button in the overlay, and <strong>End session early</strong> stays disabled until all three checks pass.</p>
-              <p>It is not a security boundary. <code>⌃⇧⌘L</code> ends the session immediately, and Force Quit, logout, and shutdown are never blocked. Normal sessions keep their easier typing challenge and immediate recovery button.</p>
+              <p>It is not a security boundary. <code>⌃⇧⌘L</code> ends the session immediately, and Force Quit, logout, and shutdown are never blocked. Normal sessions end with a single confirmation.</p>
             </div>
           </details>
 

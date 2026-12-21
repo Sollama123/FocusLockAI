@@ -21,7 +21,7 @@
   };
   const PROVIDERS = {
     OpenAI: { model: 'gpt-4o', key: 'Keychain' },
-    Anthropic: { model: 'claude-3-5-sonnet-latest', key: 'Keychain' },
+    Anthropic: { model: 'claude-sonnet-5-5', key: 'Keychain' },
     'Google Gemini': { model: 'gemini-2.5-flash', key: 'Keychain' },
     Ollama: { model: 'llava', key: 'localhost' }
   };
@@ -1067,7 +1067,7 @@
 
     return rows.length
       ? rows.join('')
-      : '<p class="notes-empty" data-testid="library-empty">No study materials yet. Add a text file, add a sample file, or paste a personal note to unlock Start.</p>';
+      : '<p class="notes-empty" data-testid="library-empty">No study materials yet. Add a text file, add a sample file, or paste a personal note. You can also start without any.</p>';
   }
 
   function renderSearchResultsHTML() {
@@ -1224,7 +1224,6 @@
 
   function setupHTML() {
     const s = state.setup;
-    const ready = hasMaterials();
     const deep = s.deepFocusEnabled;
     return `
       <div class="setup-layout" data-testid="setup-view">
@@ -1297,11 +1296,11 @@
           </section>
 
           <div class="start-block" id="start-section">
-            <button class="btn btn-primary start-btn" id="start-session-btn" type="button" data-action="start-session" data-testid="start-session-btn" ${ready ? '' : 'disabled'}>
+            <button class="btn btn-primary start-btn" id="start-session-btn" type="button" data-action="start-session" data-testid="start-session-btn">
               ${icon(deep ? 'shield-lock' : 'lock')}<span>${deep ? 'Start Deep Focus Session' : 'Start Focus Session'}</span>
             </button>
             <p class="start-warning" id="start-deep-warning" ${deep ? '' : 'hidden'}>Deep Focus is on for this session: ending early takes a cool-down, a written reflection, and typing a passage exactly.</p>
-            <p class="start-hint ${ready ? '' : 'is-danger'}" id="start-hint" data-testid="start-hint">${ready ? 'Starts a local simulated workspace. Your timer, tutor, and library choices stay in this tab.' : 'Add study materials first — add a file, sample file, or personal note.'}</p>
+            <p class="start-hint" id="start-hint" data-testid="start-hint">Starts a local simulated workspace. Your timer, tutor, and library choices stay in this tab.</p>
             <p class="start-footnote" id="start-provider-footnote">${esc(providerFootnote(s.provider))}</p>
             <p class="start-footnote">Emergency recovery (while FocusLock is active): <kbd>⌃⇧⌘L</kbd></p>
           </div>
@@ -1536,10 +1535,6 @@
   function startSession(preferredMode = 'grade') {
     if (state.view === 'workspace' && state.session) return;
     const s = state.setup;
-    if (!hasMaterials()) {
-      toast('Add study materials first.');
-      return;
-    }
     const modelError = modelIdentifierError(s.model, s.provider);
     if (modelError) {
       state.ui.modelError = modelError;
@@ -1718,7 +1713,7 @@
         <p class="notes-lead">${docs.length ? `${plural(docs.length, 'document')} saved. The tutor retrieves relevant excerpts from these files.` : 'No library documents are saved. Add files or a note in Setup.'}</p>
         ${docs.length ? `<ul class="notes-doc-list">${items}</ul>` : ''}
         ${lib.pastedNotes.trim() ? `<h2>Personal Notes</h2><div class="note-personal" data-testid="personal-note-content">${esc(lib.pastedNotes)}</div>` : ''}
-        <p class="notes-tip">In the Mac app, the reader shows document titles and your pasted notes while excerpts travel only with a tutor request. Here you can preview any document. Select text and press <kbd>⌘E</kbd> to ask the tutor to explain it — except in Feynman mode, when notes stay hidden.</p>
+        <p class="notes-tip">You can preview any document here, as in the Mac app. Only excerpts travel with a tutor request. Select text and press <kbd>⌘E</kbd> to ask the tutor to explain it — except in Feynman mode, when notes stay hidden.</p>
       </div>`;
   }
 
@@ -3201,30 +3196,16 @@
     return feynmanGenericAnswer(cleaned, retrieval, words);
   }
 
-  /* ---------- Exit overlay: normal challenge + Deep Focus ---------- */
+  /* ---------- Exit overlay: normal confirm + Deep Focus ---------- */
 
   const CONFIDENCE_LABELS = { 1: 'Unsure', 2: 'Okay', 3: 'Confident' };
   const SUMMARY_REASONS = {
     completed: 'Timer finished naturally',
     emergency: 'Ended with emergency recovery ⌃⇧⌘L',
     'deep-exit': 'Deep Focus exit completed',
-    'normal-exit': 'Ended early after the 32-character challenge',
-    immediate: 'Ended immediately from the exit screen'
+    'normal-exit': 'Ended early'
   };
   const TOUR_TARGETS = ['canvas', 'library', 'tutor', 'deepfocus', 'start'];
-
-  function generateChallenge() {
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    const values = new Uint32Array(32);
-    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
-      window.crypto.getRandomValues(values);
-    } else {
-      for (let i = 0; i < values.length; i += 1) values[i] = Math.floor(Math.random() * 0xffffffff);
-    }
-    let out = '';
-    for (let i = 0; i < values.length; i += 1) out += alphabet[values[i] % alphabet.length];
-    return out;
-  }
 
   function deepReflectionReady(overlay) {
     return reflectionWordCount(overlay.reflection) >= LIMITS.minReflectionWords
@@ -3240,14 +3221,10 @@
       && deepReflectionReady(overlay) && deepPassageReady(overlay));
   }
 
-  function normalCanExit(overlay) {
-    return Boolean(overlay && overlay.type === 'normal' && overlay.entered === overlay.challenge);
-  }
-
   function manualInputKind(target) {
     if (!target || !target.dataset) return '';
     const kind = target.dataset.input;
-    return kind === 'reflection' || kind === 'passage' || kind === 'challenge' ? kind : '';
+    return kind === 'reflection' || kind === 'passage' ? kind : '';
   }
 
   function sanitizePassageInput(raw) {
@@ -3286,20 +3263,6 @@
           : 'Complete the cool-down, reflection, and exact passage first.';
       }
       return;
-    }
-    const ready = normalCanExit(overlay);
-    const input = $('#challenge-input');
-    const count = $('[data-testid="challenge-count"]');
-    if (input) input.classList.toggle('is-ready', ready);
-    if (count) {
-      count.textContent = `${overlay.entered.length} / 32`;
-      count.classList.toggle('is-ready', ready);
-    }
-    if (endBtn) {
-      endBtn.disabled = !ready;
-      endBtn.title = ready
-        ? 'Ends this focus session now. Saved progress is kept.'
-        : 'Type the characters above exactly to enable this button.';
     }
   }
 
@@ -3381,35 +3344,21 @@
       </div>`;
   }
 
-  function normalOverlayHTML(overlay) {
-    const ready = normalCanExit(overlay);
+  function normalOverlayHTML() {
     return `
       <div class="exit-overlay is-normal" data-testid="exit-overlay">
         <div class="exit-dialog is-normal" role="dialog" aria-modal="true" aria-labelledby="exit-title" data-testid="exit-dialog">
           <div class="exit-header">
             <span class="exit-header-icon">${icon('lock-open')}</span>
             <div class="exit-header-copy">
-              <h2 class="exit-title" id="exit-title">Leave your focus session?</h2>
-              <p class="exit-sub"><span data-overlay-time>${formatClock(remainingSessionSeconds())}</span> remaining</p>
+              <h2 class="exit-title" id="exit-title">End this session?</h2>
+              <p class="exit-sub"><span data-overlay-time>${formatClock(remainingSessionSeconds())}</span> left. Your focused time, notes and quiz answers are kept.</p>
             </div>
           </div>
-          <p class="normal-instructions">Take a moment. If you still want to leave, type the characters below.</p>
-          <div class="challenge-box" id="challenge-text" data-testid="challenge-text" aria-label="Characters to type">${esc(overlay.challenge)}</div>
-          <div class="challenge-field-wrap">
-            <label class="sr-only" for="challenge-input">Type the characters shown</label>
-            <input id="challenge-input" class="manual-field challenge-input${ready ? ' is-ready' : ''}" data-input="challenge" data-testid="challenge-input" type="text" maxlength="32" placeholder="Type the 32 characters here…" value="${esc(overlay.entered)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="challenge-text challenge-count">
-            <div class="manual-entry-note">
-              <span>Manual entry only · paste disabled</span>
-              <span class="count${ready ? ' is-ready' : ''}" data-testid="challenge-count">${overlay.entered.length} / 32</span>
-            </div>
-          </div>
-          <p class="paste-warning" data-testid="paste-warning" role="alert" hidden>${icon('alert')}<span>Paste and drag-drop are disabled. Type the characters yourself.</span></p>
           <div class="exit-actions">
-            <button class="btn btn-primary" type="button" data-action="return-to-study" data-testid="return-to-study-btn">Return to studying</button>
-            <button class="btn btn-danger-ghost" type="button" data-action="end-early" data-testid="end-early-btn" ${ready ? '' : 'disabled'} title="${ready ? 'Ends this focus session now. Saved progress is kept.' : 'Type the characters above exactly to enable this button.'}">End session early</button>
-            <div class="exit-divider"></div>
-            <button class="btn btn-secondary" type="button" data-action="end-immediately" data-testid="end-immediately-btn" title="Ends the focus session now without typing the challenge. Saved progress is kept.">${icon('lock-open')}<span>End session immediately</span></button>
-            <p class="exit-caption">Immediate emergency recovery: ⌃⇧⌘L while FocusLock is active.</p>
+            <button class="btn btn-primary" type="button" data-action="return-to-study" data-testid="return-to-study-btn">Keep studying</button>
+            <button class="btn btn-danger-ghost" type="button" data-action="end-early" data-testid="end-early-btn">End session</button>
+            <p class="exit-caption">⌃⇧⌘L ends a session at any time.</p>
           </div>
         </div>
       </div>`;
@@ -3450,7 +3399,7 @@
     if (scratchToggle) scratchToggle.setAttribute('aria-expanded', 'false');
     state.overlay = state.session.deepFocus
       ? { type: 'deep', startedAt: now(), unlocked: false, reflection: '', passage: '' }
-      : { type: 'normal', startedAt: now(), challenge: generateChallenge(), entered: '' };
+      : { type: 'normal', startedAt: now() };
     renderOverlay();
   }
 
@@ -3506,10 +3455,6 @@
         return;
       }
       finishSession(false, 'deep-exit');
-      return;
-    }
-    if (!normalCanExit(overlay)) {
-      toast('Type the 32 characters exactly to end the session.');
       return;
     }
     finishSession(false, 'normal-exit');
@@ -4198,7 +4143,6 @@
     const action = trigger.dataset.action;
     if (action === 'return-to-study') closeExitOverlay();
     else if (action === 'end-early') attemptEndEarly();
-    else if (action === 'end-immediately') finishSession(false, 'immediate');
   }
 
   function handleOverlayInput(event) {
@@ -4228,12 +4172,6 @@
         updateOverlayState();
       }
       return;
-    }
-    if (kind === 'challenge') {
-      let value = String(target.value || '').slice(0, 32);
-      if (value !== target.value) target.value = value;
-      overlay.entered = value;
-      updateOverlayState();
     }
   }
 
@@ -4412,7 +4350,7 @@
       if (!state.overlay) return;
       const target = event.target && event.target.closest ? event.target : null;
       if (!target) return;
-      if (manualInputKind(target) || target.closest('.passage-display, .challenge-box')) {
+      if (manualInputKind(target) || target.closest('.passage-display')) {
         event.preventDefault();
       }
     });
@@ -4450,9 +4388,7 @@
       reflectionWords: overlay.type === 'deep' ? reflectionWordCount(overlay.reflection) : 0,
       reflectionReady: overlay.type === 'deep' ? deepReflectionReady(overlay) : false,
       passageReady: overlay.type === 'deep' ? deepPassageReady(overlay) : false,
-      canExit: overlay.type === 'deep' ? deepCanExit(overlay) : normalCanExit(overlay),
-      challengeLength: overlay.type === 'normal' ? overlay.challenge.length : 0,
-      enteredLength: overlay.type === 'normal' ? overlay.entered.length : 0
+      canExit: overlay.type === 'deep' ? deepCanExit(overlay) : true
     } : null;
     const sessionState = session ? {
       remaining: remainingSessionSeconds(),
@@ -4541,7 +4477,7 @@
     renderSetup();
 
     if (requestedTour === 'tutor') {
-      const canStart = hasMaterials();
+      const canStart = true;
       if (canStart) startSession('explain');
       state.preferredStartMode = 'grade';
       if (!canStart) state.tour = null;
