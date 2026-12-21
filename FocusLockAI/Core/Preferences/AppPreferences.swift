@@ -33,7 +33,14 @@ struct AppPreferences {
             return provider.defaultModel
         }
 
-        return AIProvider.normalizedModelIdentifier(stored)
+        let model = AIProvider.normalizedModelIdentifier(stored)
+
+        // The old Anthropic default has been retired by the provider.
+        if provider == .anthropic, model == "claude-3-5-sonnet-latest" {
+            return provider.defaultModel
+        }
+
+        return model
     }
 
     func saveModel(

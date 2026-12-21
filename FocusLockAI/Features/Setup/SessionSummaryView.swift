@@ -6,6 +6,7 @@ struct SessionSummaryView: View {
     let session: StudySession
     let store: StudyStore?
     let isInterruptedReview: Bool
+    let isPastReview: Bool
 
     @Environment(\.dismiss)
     private var dismiss
@@ -15,11 +16,13 @@ struct SessionSummaryView: View {
     init(
         session: StudySession,
         store: StudyStore? = nil,
-        isInterruptedReview: Bool = false
+        isInterruptedReview: Bool = false,
+        isPastReview: Bool = false
     ) {
         self.session = session
         self.store = store
         self.isInterruptedReview = isInterruptedReview
+        self.isPastReview = isPastReview
     }
 
     private var confidentConcepts: [String] {
@@ -29,7 +32,7 @@ struct SessionSummaryView: View {
     }
 
     private var saveFailed: Bool {
-        guard !isInterruptedReview, let store else {
+        guard !isInterruptedReview, !isPastReview, let store else {
             return false
         }
 
@@ -43,6 +46,10 @@ struct SessionSummaryView: View {
 
         if saveFailed {
             return "Session not saved yet"
+        }
+
+        if isPastReview {
+            return session.startedAt.formatted(date: .abbreviated, time: .shortened)
         }
 
         return session.completed
@@ -59,7 +66,9 @@ struct SessionSummaryView: View {
             return "Your desktop was restored. Retry saving or export a copy."
         }
 
-        return "Small sessions build lasting knowledge."
+        return session.completed
+            ? "You finished the full \(session.plannedSeconds / 60) minutes."
+            : "Ended before the planned \(session.plannedSeconds / 60) minutes."
     }
 
     private var iconName: String {
@@ -217,14 +226,13 @@ struct SessionSummaryView: View {
             Button {
                 dismiss()
             } label: {
-                Text(isInterruptedReview ? "Close" : "Done")
+                Text(isInterruptedReview || isPastReview ? "Close" : "Done")
             }
             .buttonStyle(PrimaryButtonStyle())
         }
         .padding(32)
         .frame(width: 540)
         .background(FL.canvas)
-        .preferredColorScheme(.dark)
     }
 
     private var saveFailureCard: some View {

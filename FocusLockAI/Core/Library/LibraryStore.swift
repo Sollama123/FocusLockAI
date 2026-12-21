@@ -102,6 +102,37 @@ final class LibraryStore {
         return .inserted(document)
     }
 
+    /// The full text of one document, for the reader.
+    func text(documentID: Int64) throws -> String {
+        guard let database else {
+            throw LibraryError.unavailable
+        }
+
+        return Self.stitch(try database.chunkTexts(documentID: documentID))
+    }
+
+    /// Joins stored chunks, dropping the text each repeats from the one before.
+    nonisolated static func stitch(_ chunks: [String]) -> String {
+        var result = ""
+
+        for chunk in chunks {
+            let tail = String(result.suffix(DocumentChunker.overlapCharacters))
+            var overlap = min(tail.count, chunk.count)
+
+            while overlap >= 20, !tail.hasSuffix(chunk.prefix(overlap)) {
+                overlap -= 1
+            }
+
+            if overlap >= 20 {
+                result += chunk.dropFirst(overlap)
+            } else {
+                result += result.isEmpty ? chunk : "\n\n" + chunk
+            }
+        }
+
+        return result
+    }
+
     func remove(
         id: Int64
     ) throws {
@@ -627,6 +658,25 @@ final class LibraryDatabase {
             maxCharacters: maxCharacters,
             readScore: true
         )
+    }
+
+    func chunkTexts(documentID: Int64) throws -> [String] {
+        let statement = try prepare(
+            "SELECT text FROM chunks WHERE doc_id = ? ORDER BY rowid"
+        )
+        defer {
+            sqlite3_finalize(statement)
+        }
+
+        sqlite3_bind_int64(statement, 1, documentID)
+
+        var texts: [String] = []
+
+        while sqlite3_step(statement) == SQLITE_ROW {
+            texts.append(columnText(statement, 0))
+        }
+
+        return texts
     }
 
     func overview(

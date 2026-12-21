@@ -65,7 +65,6 @@ struct LockedWorkspaceView: View {
             }
         }
         .foregroundStyle(FL.primaryText)
-        .preferredColorScheme(.dark)
         .tint(FL.accent)
         .animation(
             FL.spring,
@@ -75,23 +74,6 @@ struct LockedWorkspaceView: View {
             FL.spring,
             value: store.lock.showEmergencyExit
         )
-        .alert(
-            "FocusLock",
-            isPresented: Binding(
-                get: { store.errorMessage != nil },
-                set: { visible in
-                    if !visible {
-                        store.errorMessage = nil
-                    }
-                }
-            )
-        ) {
-            Button("OK", role: .cancel) {
-                store.errorMessage = nil
-            }
-        } message: {
-            Text(store.errorMessage ?? "")
-        }
     }
 
     private var scratchpad: some View {
@@ -118,11 +100,13 @@ struct LockedWorkspaceView: View {
                             Image(systemName: "xmark")
                         }
                         .buttonStyle(IconButtonStyle())
+                        .accessibilityLabel("Close quick capture")
                     }
 
                     TextEditor(
                         text: $store.scratchpad
                     )
+                    .accessibilityLabel("Quick capture notes")
                     .font(.system(size: 15))
                     .scrollContentBackground(.hidden)
                     .padding(12)
@@ -171,23 +155,10 @@ struct WorkspaceHUD: View {
                     FL.elevated
 
                     Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    FL.accent,
-                                    FL.accentLight
-                                ],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
+                        .fill(FL.accent)
                         .frame(
                             width: geometry.size.width
                                 * store.lock.progress
-                        )
-                        .shadow(
-                            color: FL.accent,
-                            radius: 8
                         )
                         .animation(
                             .linear(duration: 0.35),
@@ -221,10 +192,6 @@ struct WorkspaceHUD: View {
                             )
                         )
                         .monospacedDigit()
-                        .shadow(
-                            color: FL.accent.opacity(0.45),
-                            radius: 15
-                        )
                         .contentTransition(
                             .numericText()
                         )
@@ -314,6 +281,7 @@ struct WorkspaceHUD: View {
                 }
                 .buttonStyle(IconButtonStyle())
                 .help("Quick capture · ⌘J")
+                .accessibilityLabel("Quick capture")
 
                 Button {
                     store.lock.requestExit()
@@ -346,8 +314,36 @@ struct WorkspaceHUD: View {
 struct NotesReaderView: View {
     @Bindable var store: StudyStore
 
+    /// nil shows the session overview and pasted notes.
+    @State private var documentID: Int64?
+    @State private var documentText = ""
+
     private var hiddenForRecall: Bool {
         store.mode == .feynman
+    }
+
+    private var displayedText: String {
+        if documentID != nil {
+            return documentText
+        }
+
+        return store.referenceText.isEmpty
+            ? "# No study material\n\nYou can still focus and ask the tutor questions. Add files or paste notes before your next session to read them here."
+            : store.referenceText
+    }
+
+    private func open(_ id: Int64?) {
+        guard let id else {
+            documentID = nil
+            return
+        }
+
+        do {
+            documentText = try store.library.text(documentID: id)
+            documentID = id
+        } catch {
+            store.errorMessage = error.localizedDescription
+        }
     }
 
     var body: some View {
@@ -357,18 +353,28 @@ struct NotesReaderView: View {
 
                 Spacer()
 
-                Text(
-                    "\(store.referenceCharacterCount.formatted()) characters"
-                )
-                .font(.caption)
-                .foregroundStyle(FL.muted)
+                if !store.library.documents.isEmpty {
+                    Picker(
+                        "Document",
+                        selection: Binding(get: { documentID }, set: { open($0) })
+                    ) {
+                        Text("Overview and pasted notes").tag(Int64?.none)
+
+                        ForEach(store.library.documents) { document in
+                            Text(document.title).tag(Int64?.some(document.id))
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(maxWidth: 300)
+                    .disabled(hiddenForRecall)
+                }
             }
             .padding(.horizontal, 26)
             .frame(height: 58)
 
             ZStack {
                 MarkdownNotesReader(
-                    text: store.referenceText,
+                    text: displayedText,
                     isHidden: hiddenForRecall
                 )
                 .padding(.horizontal, 22)
@@ -501,10 +507,7 @@ struct MarkdownNotesReader: NSViewRepresentable {
 
         reader.selectedTextAttributes = [
             .backgroundColor:
-                NSColor.systemIndigo.withAlphaComponent(0.45),
-
-            .foregroundColor:
-                NSColor.white
+                NSColor.selectedTextBackgroundColor
         ]
 
         scroll.documentView = reader
@@ -557,7 +560,7 @@ struct MarkdownNotesReader: NSViewRepresentable {
             } else if subheading {
                 displayed = String(line.dropFirst(3))
             } else {
-                displayed = line
+                displayed = line == "---" ? "" : line
             }
 
             let font: NSFont
@@ -592,11 +595,7 @@ struct MarkdownNotesReader: NSViewRepresentable {
                     .font: font,
 
                     .foregroundColor:
-                        NSColor(
-                            calibratedWhite:
-                                heading ? 0.98 : 0.84,
-                            alpha: 1
-                        ),
+                        NSColor.labelColor,
 
                     .paragraphStyle: paragraph
                 ]

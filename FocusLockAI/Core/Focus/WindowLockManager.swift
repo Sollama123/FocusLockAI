@@ -3,6 +3,7 @@ import AppKit
 import Observation
 import CoreGraphics
 import IOKit.pwr_mgt
+import Carbon.HIToolbox
 
 enum WindowLockError: LocalizedError, Equatable {
     case alreadyActive
@@ -32,6 +33,58 @@ enum WorkspaceShortcut {
     case toggleScratchpad
     case pasteImage
     case explainSelection
+}
+
+/// System-wide ⌃⇧⌘L. The workspace stays on top when another app is frontmost,
+/// so a key monitor alone would not hear the emergency shortcut there.
+private final class EmergencyHotKey {
+    private var hotKey: EventHotKeyRef?
+    private var handler: EventHandlerRef?
+    private let action: () -> Void
+
+    init(action: @escaping () -> Void) {
+        self.action = action
+
+        var spec = EventTypeSpec(
+            eventClass: OSType(kEventClassKeyboard),
+            eventKind: UInt32(kEventHotKeyPressed)
+        )
+
+        InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, _, context in
+                if let context {
+                    Unmanaged<EmergencyHotKey>.fromOpaque(context)
+                        .takeUnretainedValue()
+                        .action()
+                }
+                return noErr
+            },
+            1,
+            &spec,
+            Unmanaged.passUnretained(self).toOpaque(),
+            &handler
+        )
+
+        RegisterEventHotKey(
+            UInt32(kVK_ANSI_L),
+            UInt32(cmdKey | controlKey | shiftKey),
+            EventHotKeyID(signature: 0x464C_4B31, id: 1),
+            GetApplicationEventTarget(),
+            0,
+            &hotKey
+        )
+    }
+
+    deinit {
+        if let hotKey {
+            UnregisterEventHotKey(hotKey)
+        }
+
+        if let handler {
+            RemoveEventHandler(handler)
+        }
+    }
 }
 
 private final class FocusWindow: NSWindow {
@@ -78,6 +131,9 @@ final class WindowLockManager {
 
     @ObservationIgnored
     private var eventMonitor: Any?
+
+    @ObservationIgnored
+    private var emergencyHotKey: EmergencyHotKey?
 
     @ObservationIgnored
     private var displayObserver: NSObjectProtocol?
@@ -174,12 +230,7 @@ final class WindowLockManager {
 
         window.setFrame(screen.frame, display: false)
         window.isReleasedWhenClosed = false
-        window.backgroundColor = NSColor(
-            red: 13 / 255,
-            green: 14 / 255,
-            blue: 17 / 255,
-            alpha: 1
-        )
+        window.backgroundColor = NSColor(FL.canvas)
         window.isOpaque = true
         window.hasShadow = false
         window.level = NSWindow.Level(
@@ -192,7 +243,6 @@ final class WindowLockManager {
         window.isMovable = false
         window.contentView = NSHostingView(
             rootView: content()
-                .preferredColorScheme(.dark)
         )
 
         let token = generation.begin()
@@ -236,6 +286,12 @@ final class WindowLockManager {
 
         installDisplayObserver(token: token)
         installKeyboardMonitor(token: token)
+        emergencyHotKey = EmergencyHotKey { [weak self] in
+            // Deferred: finishing releases the hot key that is calling us.
+            Task { @MainActor [weak self] in
+                self?.finish(completed: false)
+            }
+        }
 
         preventDisplaySleep()
         startTimer(token: token)
@@ -652,6 +708,7 @@ final class WindowLockManager {
             self.displayObserver = nil
         }
 
+        emergencyHotKey = nil
         releaseDisplaySleep()
 
         if didApplyPresentationOptions {

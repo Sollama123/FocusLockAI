@@ -425,7 +425,6 @@ struct CanvasSettingsView: View {
         .padding(30)
         .frame(width: 540)
         .background(FL.canvas)
-        .preferredColorScheme(.dark)
         .task {
             await load()
         }

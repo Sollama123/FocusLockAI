@@ -7,6 +7,8 @@ struct TutorView: View {
 
     @State private var showImagePicker = false
     @State private var imageTargeted = false
+    @State private var showKeySettings = false
+    @State private var preview: NSImage?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,9 +66,8 @@ struct TutorView: View {
 
                         if store.isThinking {
                             thinkingView
-
-                            if !store.streamingResponse.isEmpty {
-                                streamingPreview
+                            StreamingPreview(store: store) {
+                                proxy.scrollTo("tutor-bottom", anchor: .bottom)
                             }
                         }
 
@@ -100,6 +101,11 @@ struct TutorView: View {
                 }
             }
 
+            if let error = store.errorMessage {
+                errorBanner(error)
+                    .padding(.bottom, 10)
+            }
+
             if store.mode != .quiz {
                 composer
                     .padding(.bottom, 20)
@@ -107,6 +113,13 @@ struct TutorView: View {
         }
         .padding(.horizontal, 22)
         .background(FL.surface)
+        .task(id: store.workImage) {
+            // Decode once per photo, not on every redraw.
+            preview = store.workImage.flatMap(NSImage.init(data:))
+        }
+        .sheet(isPresented: $showKeySettings) {
+            BYOKSettingsView(store: store)
+        }
         .fileImporter(
             isPresented: $showImagePicker,
             allowedContentTypes:
@@ -124,6 +137,39 @@ struct TutorView: View {
                     error.localizedDescription
             }
         }
+    }
+
+    private func errorBanner(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(message, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout)
+                .foregroundStyle(FL.danger)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                if store.mode == .quiz || !store.prompt.isEmpty || store.workImage != nil {
+                    Button("Try again") {
+                        store.ask()
+                    }
+                    .disabled(store.isThinking)
+                }
+
+                Button("AI key settings") {
+                    showKeySettings = true
+                }
+
+                Spacer()
+
+                Button("Dismiss") {
+                    store.errorMessage = nil
+                }
+            }
+            .controlSize(.small)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .flSurface(radius: 10)
     }
 
     private var tabs: some View {
@@ -167,6 +213,7 @@ struct TutorView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(store.mode == mode ? .isSelected : [])
             }
         }
         .padding(4)
@@ -215,13 +262,13 @@ struct TutorView: View {
                 .flSurface(radius: 10)
             }
 
-            if let data = store.workImage,
-               let image = NSImage(data: data) {
+            if store.workImage != nil, let image = preview {
 
                 ZStack(alignment: .topTrailing) {
                     Image(nsImage: image)
                         .resizable()
                         .scaledToFit()
+                        .accessibilityLabel("Photo of your work")
                         .frame(
                             maxWidth: .infinity,
                             maxHeight: 300
@@ -243,6 +290,7 @@ struct TutorView: View {
                     .buttonStyle(.plain)
                     .padding(12)
                     .help("Remove image and clear stale grading feedback")
+                    .accessibilityLabel("Remove image")
                 }
 
             } else {
@@ -289,7 +337,7 @@ struct TutorView: View {
                         .strokeBorder(
                             imageTargeted
                                 ? FL.accent
-                                : Color.white.opacity(0.15),
+                                : Color.primary.opacity(0.15),
                             style: StrokeStyle(
                                 lineWidth: 1,
                                 dash: [6, 5]
@@ -562,6 +610,7 @@ struct TutorView: View {
                 }
                 .buttonStyle(IconButtonStyle())
                 .help("Copy feedback as Markdown")
+                .accessibilityLabel("Copy feedback")
             }
 
             MarkdownFeedbackView(text: message.text)
@@ -578,33 +627,6 @@ struct TutorView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14)
-                .stroke(FL.border)
-        )
-    }
-
-    private var streamingPreview: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Receiving response…")
-                .font(.caption)
-                .foregroundStyle(FL.muted)
-
-            Text(store.streamingResponse)
-                .font(.system(size: 14))
-                .foregroundStyle(FL.secondaryText)
-                .lineSpacing(5)
-                .textSelection(.enabled)
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
-        }
-        .padding(14)
-        .background(
-            FL.canvas,
-            in: RoundedRectangle(cornerRadius: 12)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
                 .stroke(FL.border)
         )
     }
@@ -685,6 +707,7 @@ struct TutorView: View {
                 }
 
                 TextEditor(text: $store.prompt)
+                    .accessibilityLabel(placeholder)
                     .font(.system(size: 15))
                     .scrollContentBackground(.hidden)
                     .frame(
@@ -718,6 +741,7 @@ struct TutorView: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Send")
                 .keyboardShortcut(
                     .return,
                     modifiers: .command
@@ -736,6 +760,33 @@ struct TutorView: View {
             RoundedRectangle(cornerRadius: 15)
                 .stroke(FL.border)
         )
+    }
+}
+
+/// Its own view, so streamed text redraws only this and not the whole tutor.
+struct StreamingPreview: View {
+    let store: StudyStore
+    let onGrow: () -> Void
+
+    var body: some View {
+        if !store.streamingResponse.isEmpty, store.activeRequestMode != .quiz {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Receiving response…")
+                    .font(.caption)
+                    .foregroundStyle(FL.muted)
+
+                Text(store.streamingResponse)
+                    .font(.system(size: 14))
+                    .lineSpacing(5)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(14)
+            .flSurface(radius: 12)
+            .onChange(of: store.streamingResponse) { _, _ in
+                onGrow()
+            }
+        }
     }
 }
 

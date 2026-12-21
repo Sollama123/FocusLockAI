@@ -545,11 +545,8 @@ struct DeepFocusEntryField: NSViewRepresentable {
         view.isRichText = false
         view.drawsBackground = false
         view.font = .systemFont(ofSize: 14)
-        view.textColor = NSColor(
-            calibratedWhite: 0.94,
-            alpha: 1
-        )
-        view.insertionPointColor = .white
+        view.textColor = NSColor.textColor
+        view.insertionPointColor = .textColor
 
         view.isAutomaticQuoteSubstitutionEnabled = false
         view.isAutomaticDashSubstitutionEnabled = false

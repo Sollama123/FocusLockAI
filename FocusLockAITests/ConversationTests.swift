@@ -255,7 +255,7 @@ final class AIRequestPayloadTests: XCTestCase {
             payload.headers["anthropic-version"],
             "2023-06-01"
         )
-        XCTAssertEqual(payload.body["max_tokens"] as? Int, 2_048)
+        XCTAssertEqual(payload.body["max_tokens"] as? Int, 16_000)
         XCTAssertEqual(payload.body["stream"] as? Bool, true)
         XCTAssertTrue(
             (payload.body["system"] as? String)?

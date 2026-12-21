@@ -627,10 +627,11 @@ final class OfficeExtractorTests: XCTestCase {
             names.dropFirst(5),
             names.prefix(4)
         )
-        XCTAssertTrue(expanded.contains(first))
-        XCTAssertTrue(expanded.contains(second))
-        XCTAssertTrue(expanded.contains(third))
-        XCTAssertTrue(expanded.contains(explicitUnsupported))
+        // The enumerator may return the temp directory with symlinks resolved.
+        let resolved = expanded.map { $0.resolvingSymlinksInPath() }
+        for url in [first, second, third, explicitUnsupported] {
+            XCTAssertTrue(resolved.contains(url.resolvingSymlinksInPath()))
+        }
     }
 
     func testSupportedExtensionsMapToDeclaredTypes() {
