@@ -44,7 +44,7 @@
   </script>
 </head>
 
-<body id="top">
+<body id="top" class="site">
   <a class="skip" href="#main">Skip to content</a>
 
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -170,7 +170,7 @@
   </svg>
 
   <header class="site-header" id="site-header">
-    <div class="container nav-inner">
+    <div class="nav-inner">
       <a class="brand" href="#top" aria-label="FocusLock AI — back to top">
         <svg class="icon brand-mark" aria-hidden="true"><use href="#i-scope"/></svg>
         <span class="brand-name">FocusLock</span>
@@ -203,10 +203,13 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="container hero-inner">
-        <div class="hero-copy reveal">
-          <p class="eyebrow">Native macOS 14+ · Local-first · SwiftUI</p>
-          <h1 id="hero-title">Study deeply.<br><span class="gradient-text">Leave slowly.</span></h1>
-          <p class="lead">
+        <div class="hero-top reveal">
+          <div class="hero-heading">
+            <p class="eyebrow">Native macOS 14+ · Local-first · SwiftUI</p>
+            <h1 id="hero-title">Study deeply. <em class="serif hero-serif">Leave slowly.</em></h1>
+          </div>
+          <div class="hero-side">
+            <p class="lead">
             FocusLock AI is a quiet fullscreen study workspace that keeps the whole study loop within reach: a private library indexed on your Mac, your Canvas deadlines, a multi-turn AI tutor, and an opt-in Deep Focus mode that makes quitting a decision instead of a reflex.
           </p>
           <div class="hero-actions">
@@ -222,15 +225,17 @@
           <p class="hero-note">
             The browser demo needs no account, key, or install. The Mac app connects to OpenAI, Anthropic, Google Gemini, or Ollama on localhost.
           </p>
-          <ul class="hero-stats" aria-label="Project facts">
-            <li><strong>12 formats</strong><span>Indexed on your Mac</span></li>
-            <li><strong>4 providers</strong><span>Or Ollama on localhost</span></li>
-            <li><strong>6 × 12,000</strong><span>Excerpts × character cap</span></li>
-            <li><strong>181 tests</strong><span>0 failures · CI green</span></li>
-          </ul>
+          </div>
         </div>
 
-        <div class="hero-visual reveal">
+        <ul class="hero-stats reveal" style="--reveal-i: 1" aria-label="Project facts">
+          <li><strong>12 formats</strong><span>Indexed on your Mac</span></li>
+          <li><strong>4 providers</strong><span>Or Ollama on localhost</span></li>
+          <li><strong>6 × 12,000</strong><span>Excerpts × character cap</span></li>
+          <li><strong>181 tests</strong><span>0 failures · CI green</span></li>
+        </ul>
+
+        <div class="hero-visual reveal" style="--reveal-i: 2">
           <div class="app-frame">
             <img
               src="assets/setup-screen.png"
@@ -264,11 +269,11 @@
       <div class="container">
         <div class="section-head reveal">
           <p class="eyebrow eyebrow-muted">The whole study loop</p>
-          <h2 id="loop-title">One quiet workspace. Everything within reach.</h2>
+          <h2 id="loop-title">One quiet workspace. <span class="heading-soft">Everything within reach.</span></h2>
           <p class="section-lead">Four pieces fit together so you can stop tab-hopping: know what's due, find the right page, ask a question that remembers the last one, and decide how hard leaving should be.</p>
         </div>
 
-        <div class="loop-grid">
+        <div class="loop-grid stagger">
           <a class="loop-card reveal" href="demo.html?tour=canvas">
             <div class="loop-top">
               <span class="loop-num">01 / CANVAS</span>
@@ -492,7 +497,7 @@
       <div class="container feature-inner">
         <div class="feature-copy reveal">
           <p class="eyebrow">03 · AI tutor</p>
-          <h2 id="tutor-title">A tutor that remembers what you asked two questions ago.</h2>
+          <h2 id="tutor-title">A tutor that remembers <span class="heading-soft">what you asked two questions ago.</span></h2>
           <p>
             Check handwritten work from a photo, quiz yourself, ask for an explanation, or explain a topic from memory. Each mode keeps its own thread, so a follow-up like "why does that work?" still knows what you're talking about.
           </p>
@@ -555,9 +560,9 @@
       <div class="container modes">
         <div class="section-head reveal">
           <p class="eyebrow eyebrow-muted">Four ways to study</p>
-          <h2>Pick the kind of practice you need right now.</h2>
+          <h2>Pick the kind of practice <span class="heading-soft">you need right now.</span></h2>
         </div>
-        <div class="modes-grid">
+        <div class="modes-grid stagger">
           <div class="mode-card reveal">
             <div class="mode-card-top">
               <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
@@ -599,7 +604,7 @@
       <div class="container feature-inner">
         <div class="feature-copy reveal">
           <p class="eyebrow">04 · Deep Focus · Opt-in</p>
-          <h2 id="deep-title">Make quitting a decision, not a reflex.</h2>
+          <h2 id="deep-title">Make quitting a decision, <em class="serif">not a reflex.</em></h2>
           <p>
             Flip one switch before a session and leaving changes. Deep Focus stays off by default, applies only to that session, and resets when the session ends — you choose when a block of work should be hard to walk away from.
           </p>
@@ -689,7 +694,7 @@
       <div class="container">
         <div class="section-head reveal">
           <p class="eyebrow eyebrow-muted">Privacy by architecture</p>
-          <h2 id="privacy-title">Your library stays on your Mac. So does the index.</h2>
+          <h2 id="privacy-title">Your library stays on your Mac. <span class="heading-soft">So does the index.</span></h2>
           <p class="section-lead">
             FocusLock is local-first by design, not by a settings toggle. Your files are read, chunked, hashed, and indexed on-device; only the small set of excerpts needed for a request leaves the machine — and only when you ask.
           </p>
@@ -737,24 +742,24 @@
             </p>
           </div>
 
-          <div class="reveal">
-            <div class="privacy-cards">
-              <div class="privacy-card">
+          <div>
+            <div class="privacy-cards stagger">
+              <div class="privacy-card reveal">
                 <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>
                 <h3>Secrets in Keychain</h3>
                 <p>API keys and the Canvas token are generic passwords in the login Keychain — never in UserDefaults, files, or source control.</p>
               </div>
-              <div class="privacy-card">
+              <div class="privacy-card reveal">
                 <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-grad"/></svg></span>
                 <h3>Canvas is read-only</h3>
                 <p>GET requests only, redirects rejected, pagination locked to the same origin. Disconnect removes the token and the cached dashboard.</p>
               </div>
-              <div class="privacy-card">
+              <div class="privacy-card reveal">
                 <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
                 <h3>No accounts or analytics</h3>
                 <p>The app ships no telemetry and no account system. Network access is limited to the Canvas host you enter and the AI provider you select.</p>
               </div>
-              <div class="privacy-card">
+              <div class="privacy-card reveal">
                 <span class="loop-icon"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg></span>
                 <h3>This site is static</h3>
                 <p>No cookies, trackers, third-party fonts, or remote scripts. The browser demo runs on bundled sample data and sends nothing.</p>
@@ -771,13 +776,13 @@
       <div class="container">
         <div class="section-head reveal">
           <p class="eyebrow eyebrow-muted">Under the hood</p>
-          <h2 id="specs-title">Small native app. Whole study loop.</h2>
+          <h2 id="specs-title">Small native app. <span class="heading-soft">Whole study loop.</span></h2>
           <p class="section-lead">
             Built with SwiftUI, SwiftData, AppKit, PDFKit, SQLite FTS5, and the Security framework — no Electron wrapper, no local web server, no bundled model weights.
           </p>
         </div>
 
-        <div class="specs-grid">
+        <div class="specs-grid stagger">
           <div class="spec-card reveal">
             <span>Platform</span>
             <strong>macOS 14+ · Swift 5</strong>
@@ -875,7 +880,7 @@ open FocusLockAI.xcodeproj</code></pre>
     <!-- FAQ -->
     <section class="section faq" id="faq" aria-labelledby="faq-title">
       <div class="container">
-        <div class="section-head center reveal">
+        <div class="section-head reveal">
           <p class="eyebrow eyebrow-muted">Questions</p>
           <h2 id="faq-title">The short answers.</h2>
           <p class="section-lead">What the demo is, what leaves your Mac, and how Deep Focus behaves when you really want out.</p>
@@ -954,20 +959,24 @@ open FocusLockAI.xcodeproj</code></pre>
     <section class="final-cta-wrap" aria-labelledby="cta-title">
       <div class="container">
         <div class="final-cta reveal">
-          <p class="eyebrow">The whole study loop</p>
-          <h2 id="cta-title">Ready to study on purpose?</h2>
-          <p>Try the interactive demo in your browser right now, or clone the native Mac app and point it at your own courses and notes.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-large" href="demo.html">
-              <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>
-              Try the interactive demo
-            </a>
-            <a class="btn btn-secondary btn-large" href="https://github.com/Sollama123/FocusLockAI" target="_blank" rel="noopener">
-              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
-              View source on GitHub
-            </a>
+          <div class="final-cta-copy">
+            <p class="eyebrow">The whole study loop</p>
+            <h2 id="cta-title">Ready to study <em class="serif">on purpose?</em></h2>
           </div>
-          <p class="fineprint">Demo runs entirely in your browser with sample data and a scripted tutor · no account · no network requests.</p>
+          <div class="final-cta-side">
+            <p>Try the interactive demo in your browser right now, or clone the native Mac app and point it at your own courses and notes.</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-large" href="demo.html">
+                <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>
+                Try the interactive demo
+              </a>
+              <a class="btn btn-secondary btn-large" href="https://github.com/Sollama123/FocusLockAI" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+                View source on GitHub
+              </a>
+            </div>
+            <p class="fineprint">Demo runs entirely in your browser with sample data and a scripted tutor · no account · no network requests.</p>
+          </div>
         </div>
       </div>
     </section>

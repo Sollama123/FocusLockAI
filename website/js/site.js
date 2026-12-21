@@ -47,6 +47,45 @@
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
+  /* Hero glow follows the pointer with a soft lag — decorative, fine pointers only */
+  const hero = document.querySelector('.hero');
+  const heroGlow = hero ? hero.querySelector('.hero-glow') : null;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (hero && heroGlow && finePointer && !prefersReduced) {
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let frame = 0;
+
+    const step = () => {
+      frame = 0;
+      currentX += (targetX - currentX) * 0.075;
+      currentY += (targetY - currentY) * 0.075;
+      heroGlow.style.transform = `translate3d(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px, 0)`;
+      if (Math.abs(targetX - currentX) > 0.15 || Math.abs(targetY - currentY) > 0.15) {
+        frame = requestAnimationFrame(step);
+      }
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    hero.addEventListener('pointermove', (event) => {
+      const rect = hero.getBoundingClientRect();
+      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 72;
+      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 44;
+      queue();
+    }, { passive: true });
+
+    hero.addEventListener('pointerleave', () => {
+      targetX = 0;
+      targetY = 0;
+      queue();
+    });
+  }
+
   /* Reveal sections as they enter the viewport */
   const reveals = document.querySelectorAll('.reveal');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -110,6 +149,17 @@
       }, 1800);
     });
   }
+
+  /* FAQ: keep one answer open at a time */
+  const faqItems = Array.from(document.querySelectorAll('.faq-item'));
+  faqItems.forEach((item) => {
+    item.addEventListener('toggle', () => {
+      if (!item.open) return;
+      faqItems.forEach((other) => {
+        if (other !== item && other.open) other.open = false;
+      });
+    });
+  });
 
   /* Footer year */
   const year = document.getElementById('year');

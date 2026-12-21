@@ -28,6 +28,9 @@
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --maxw: 1160px;
   --header-h: 68px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   color-scheme: dark;
 }
 
@@ -149,7 +152,7 @@ button:disabled {
   color: #fff;
   font-weight: 600;
   transform: translateY(-160%);
-  transition: transform 0.18s ease;
+  transition: transform 180ms var(--ease-out);
 }
 
 .skip:focus-visible {
@@ -277,40 +280,27 @@ button:disabled {
   line-height: 1.2;
   letter-spacing: -0.005em;
   text-align: center;
-  transition: transform 0.16s ease, background-color 0.16s ease,
-    border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
-}
-
-.btn:hover {
-  transform: translateY(-1px);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease,
+    border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
 }
 
 .btn:active {
-  transform: translateY(0) scale(0.99);
+  transform: scale(0.97);
 }
 
 .btn-primary {
   color: #fff;
-  background: linear-gradient(135deg, #6366f1 0%, #5558dd 100%);
-  border-color: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 10px 28px -12px rgba(99, 102, 241, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-
-.btn-primary:hover {
-  box-shadow: 0 14px 34px -12px rgba(99, 102, 241, 1),
+  background: linear-gradient(180deg, #6b6ef5 0%, #5b5ee6 100%);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 18px -10px rgba(99, 102, 241, 0.75),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .btn-secondary {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.05);
   border-color: var(--border-strong);
-}
-
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .btn-ghost {
@@ -319,19 +309,39 @@ button:disabled {
   border-color: transparent;
 }
 
-.btn-ghost:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-}
-
 .btn-danger-ghost {
   color: var(--danger);
   background: rgba(251, 113, 133, 0.06);
   border-color: rgba(251, 113, 133, 0.22);
 }
 
-.btn-danger-ghost:hover {
-  background: rgba(251, 113, 133, 0.11);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary:hover {
+    box-shadow: 0 10px 26px -10px rgba(99, 102, 241, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.085);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .btn-ghost:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .btn-danger-ghost:hover {
+    background: rgba(251, 113, 133, 0.11);
+  }
 }
 
 .btn-small {
@@ -367,12 +377,25 @@ button:disabled {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent-light);
-  transition: gap 0.18s ease, color 0.18s ease;
+  transition: color 160ms ease;
 }
 
-.link-arrow:hover {
-  gap: 10px;
-  color: #c7d2fe;
+.link-arrow .icon {
+  transition: transform 200ms var(--ease-out);
+}
+
+.link-arrow:active .icon {
+  transform: translateX(2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link-arrow:hover {
+    color: #c7d2fe;
+  }
+
+  .link-arrow:hover .icon {
+    transform: translateX(4px);
+  }
 }
 
 /* Shared cards */
@@ -394,20 +417,25 @@ button:disabled {
 
 .reveal {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.65s cubic-bezier(0.22, 0.8, 0.3, 1),
-    transform 0.65s cubic-bezier(0.22, 0.8, 0.3, 1);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
+  transform: translateY(14px);
 }
 
 .no-js .reveal,
 .reveal.is-visible {
   opacity: 1;
   transform: none;
+}
+
+.reveal.is-visible {
+  animation: reveal-in 560ms var(--ease-out) backwards;
+  animation-delay: calc(var(--reveal-i, 0) * 60ms);
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -424,8 +452,10 @@ button:disabled {
     scroll-behavior: auto !important;
   }
 
-  .reveal {
+  .reveal,
+  .reveal.is-visible {
     opacity: 1;
     transform: none;
+    animation: none;
   }
 }
