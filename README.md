@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://sollama123.github.io/FocusLockAI/"><b>Website</b></a>
+  <a href="https://macforgehq.github.io/FocusLockAI/"><b>Website</b></a>
   &nbsp;·&nbsp;
-  <a href="https://sollama123.github.io/FocusLockAI/demo.html"><b>Interactive browser demo</b></a>
+  <a href="https://macforgehq.github.io/FocusLockAI/demo.html"><b>Interactive browser demo</b></a>
 </p>
 
 ## What it does
@@ -29,7 +29,7 @@ Optional extras, set up before a session:
 
 ## Website and browser demo
 
-A static product site and a self-contained interactive demo live in [`website/`](website/) and are deployed with GitHub Pages: **https://sollama123.github.io/FocusLockAI/** ([demo](https://sollama123.github.io/FocusLockAI/demo.html)).
+A static product site and a self-contained interactive demo live in [`website/`](website/) and are deployed with GitHub Pages: **https://macforgehq.github.io/FocusLockAI/** ([demo](https://macforgehq.github.io/FocusLockAI/demo.html)).
 
 - No build step, dependencies, external fonts, scripts, or trackers. The demo runs entirely in the browser with bundled sample data and a local scripted tutor; it never contacts Canvas, an AI provider, or any other network endpoint.
 - It mirrors the app's whole study loop: sample Canvas dashboard, searchable sample library (plus `.txt`/`.md`/`.csv`/`.tsv`/`.html` imports up to 2 MB and a pasted note saved in `localStorage`), Check Work / Quiz Me / Explain / Feynman, the exit confirmation, the Deep Focus 2½-minute cool-down with reflection and exact typed passage, and the session summary with Markdown and Anki CSV exports.

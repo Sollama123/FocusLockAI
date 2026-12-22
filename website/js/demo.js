@@ -1217,7 +1217,7 @@
         </div>
         <div class="rail-links">
           <a href="index.html">← Product site</a>
-          <a href="https://github.com/Sollama123/FocusLockAI" target="_blank" rel="noopener">Source on GitHub ${icon('external')}</a>
+          <a href="https://github.com/macforgehq/FocusLockAI" target="_blank" rel="noopener">Source on GitHub ${icon('external')}</a>
         </div>
       </aside>`;
   }
