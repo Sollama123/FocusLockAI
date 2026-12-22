@@ -163,7 +163,7 @@ final class AIProviderValidationTests: XCTestCase {
 
     func testProviderDefaultsAndKeyRequirements() {
         XCTAssertEqual(AIProvider.openAI.defaultModel, "gpt-4o")
-        XCTAssertEqual(AIProvider.anthropic.defaultModel, "claude-3-5-sonnet-latest")
+        XCTAssertEqual(AIProvider.anthropic.defaultModel, "claude-sonnet-5-5")
         XCTAssertEqual(AIProvider.gemini.defaultModel, "gemini-2.5-flash")
         XCTAssertEqual(AIProvider.ollama.defaultModel, "llava")
 

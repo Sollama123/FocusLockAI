@@ -11,17 +11,54 @@ private struct SimulatedKeychainError: LocalizedError, Sendable {
 
 @MainActor
 final class StudyStoreStartupTests: XCTestCase {
-    func testBeginRejectsMissingMaterials() async throws {
-        let harness = try makeStoreHarness()
+    func testBeginNeedsNoMaterialsOrAPIKey() async throws {
+        let harness = try makeStoreHarness(credentials: { _ in false })
 
         let started = await harness.store.begin(context: harness.context)
 
-        XCTAssertFalse(started)
-        XCTAssertEqual(harness.store.errorMessage, "Add study materials first.")
-        XCTAssertNil(harness.store.session)
-        XCTAssertFalse(harness.store.isStarting)
-        XCTAssertEqual(harness.probe.count, 0)
-        XCTAssertTrue(try fetchAll(StudySession.self, in: harness.context).isEmpty)
+        XCTAssertTrue(started)
+        XCTAssertNil(harness.store.errorMessage)
+        XCTAssertEqual(harness.probe.count, 1)
+
+        harness.store.switchMode(.quiz)
+        harness.store.ask()
+        XCTAssertFalse(harness.store.isThinking)
+        XCTAssertEqual(
+            harness.store.errorMessage,
+            "Quiz Me needs study material. Add files or notes before your next session."
+        )
+    }
+
+    func testRefreshTutorKeyReportsMissingKeyOnlyForKeyProviders() async throws {
+        let harness = try makeStoreHarness(credentials: { _ in false })
+
+        await harness.store.refreshTutorKey()
+        XCTAssertEqual(harness.store.tutorKeyMissing, true)
+
+        harness.store.selectProvider(.ollama)
+        await harness.store.refreshTutorKey()
+        XCTAssertEqual(harness.store.tutorKeyMissing, false)
+    }
+
+    func testTerminationSavesScratchpadAndCloseInterruptedKeepsData() async throws {
+        let harness = try makeStoreHarness()
+        _ = await harness.store.begin(context: harness.context)
+        harness.store.scratchpad = "last thought"
+
+        harness.store.saveBeforeTermination()
+
+        let saved = try XCTUnwrap(
+            fetchAll(StudySession.self, in: ModelContext(harness.container)).first
+        )
+        XCTAssertEqual(saved.scratchpad, "last thought")
+        XCTAssertNil(saved.endedAt)
+
+        let old = StudySession(plannedSeconds: 600, provider: "OpenAI", model: "m")
+        old.focusedSeconds = 120
+        harness.context.insert(old)
+        harness.store.closeInterrupted(old, context: harness.context)
+        XCTAssertEqual(old.endedAt, old.startedAt.addingTimeInterval(120))
+        XCTAssertFalse(old.completed)
     }
 
     func testBeginAllowsMaterialsOverPreviousCharacterLimit() async throws {
@@ -32,7 +69,6 @@ final class StudyStoreStartupTests: XCTestCase {
         )
 
         XCTAssertTrue(harness.store.hasNotes)
-        XCTAssertNil(harness.store.previewSnapshot.validationError)
 
         let started = await harness.store.begin(context: harness.context)
 
@@ -42,7 +78,7 @@ final class StudyStoreStartupTests: XCTestCase {
         XCTAssertNil(harness.store.errorMessage)
     }
 
-    func testBeginRejectsInvalidDurationModelAndCredentials() async throws {
+    func testBeginRejectsInvalidDurationAndModel() async throws {
         let harness = try makeStoreHarness()
         try addTestDocuments(
             [ImportedDocument(title: "Notes", text: "Cells divide.")],
@@ -73,52 +109,7 @@ final class StudyStoreStartupTests: XCTestCase {
         )
         XCTAssertNil(harness.store.session)
         XCTAssertEqual(harness.probe.count, 0)
-
-        // Gemini rejects a models/ prefix before any network request.
-        harness.store.selectProvider(.gemini)
-        harness.store.setModel("models/gemini-2.5-flash")
-
-        XCTAssertTrue(
-            harness.store.modelValidationError?.contains("bare Gemini model ID") == true
-        )
-        await assertBegin(false, store: harness.store, context: harness.context)
-        XCTAssertNil(harness.store.session)
-
-        // Missing credential for a cloud provider.
-        let missing = try makeStoreHarness(
-            credentials: { _ in false }
-        )
-        try addTestDocuments(
-            [ImportedDocument(title: "Notes", text: "Cells divide.")],
-            to: missing.store
-        )
-
-        await assertBegin(false, store: missing.store, context: missing.context)
-        XCTAssertEqual(
-            missing.store.errorMessage,
-            "Add your OpenAI API key in Settings before starting."
-        )
-        XCTAssertNil(missing.store.session)
-        XCTAssertEqual(missing.probe.count, 0)
-        XCTAssertTrue(try fetchAll(StudySession.self, in: missing.context).isEmpty)
-
-        // Keychain failures are surfaced without starting a session.
-        let failing = try makeStoreHarness(
-            credentials: { _ in throw SimulatedKeychainError() }
-        )
-        try addTestDocuments(
-            [ImportedDocument(title: "Notes", text: "Cells divide.")],
-            to: failing.store
-        )
-
-        await assertBegin(false, store: failing.store, context: failing.context)
-        XCTAssertEqual(
-            failing.store.errorMessage,
-            "Could not check the OpenAI API key in Keychain: Simulated Keychain failure"
-        )
-        XCTAssertNil(failing.store.session)
-        XCTAssertEqual(failing.probe.count, 0)
-        XCTAssertTrue(try fetchAll(StudySession.self, in: failing.context).isEmpty)
+        XCTAssertTrue(try fetchAll(StudySession.self, in: harness.context).isEmpty)
     }
 
     func testOllamaStartCreatesPersistedSessionWithoutCredentialCheck() async throws {

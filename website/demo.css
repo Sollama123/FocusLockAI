@@ -3438,15 +3438,6 @@ kbd {
 }
 
 .manual-field.is-ready,
-.challenge-input.is-ready {
-  border-color: rgba(52, 211, 153, 0.65);
-}
-
-.challenge-input.is-ready:focus {
-  border-color: rgba(52, 211, 153, 0.8);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12);
-}
-
 .manual-field.is-ready:focus {
   border-color: rgba(52, 211, 153, 0.8);
   box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12);
@@ -3472,21 +3463,6 @@ kbd {
   color: var(--accent-light);
   user-select: none;
   -webkit-user-select: none;
-}
-
-.manual-entry-note {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 6px;
-  font-size: 10.5px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.manual-entry-note .count.is-ready {
-  color: var(--success);
 }
 
 .paste-warning {
@@ -3516,41 +3492,6 @@ kbd {
 
 .manual-field.is-shake {
   animation: field-shake 0.24s ease;
-}
-
-.normal-instructions {
-  margin-bottom: 12px;
-  font-size: 12.5px;
-  color: var(--text-2);
-  line-height: 1.6;
-}
-
-.challenge-box {
-  padding: 13px;
-  border-radius: 11px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  text-align: center;
-  font-family: var(--mono);
-  font-size: 16px;
-  font-weight: 550;
-  letter-spacing: 1.2px;
-  line-height: 1.5;
-  color: var(--accent-light);
-  user-select: none;
-  -webkit-user-select: none;
-  overflow-wrap: anywhere;
-}
-
-.challenge-field-wrap {
-  margin-top: 11px;
-}
-
-.challenge-input {
-  height: 46px;
-  font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: 0.5px;
 }
 
 .exit-actions {
@@ -4353,16 +4294,6 @@ kbd {
 
   .cooldown-time {
     font-size: 44px;
-  }
-
-  .normal-instructions {
-    font-size: 12px;
-  }
-
-  .challenge-box {
-    font-size: 14.5px;
-    letter-spacing: 0.9px;
-    padding: 11px 9px;
   }
 
   .exit-actions .btn {

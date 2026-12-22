@@ -62,10 +62,6 @@ struct StudyReferenceSnapshot: Equatable, Sendable {
             ).isEmpty
     }
 
-    var validationError: String? {
-        hasContent ? nil : "Add study materials first."
-    }
-
     var documentIDs: Set<Int64> {
         Set(documents.map(\.id))
     }

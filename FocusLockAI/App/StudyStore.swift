@@ -104,6 +104,18 @@ final class StudyStore {
 
     var estimatedOutputTokens = 0
 
+    /// nil until checked. A missing key never blocks a focus session, only the tutor.
+    private(set) var tutorKeyMissing: Bool?
+
+    @ObservationIgnored
+    private var streamBuffer = ""
+
+    @ObservationIgnored
+    private var streamFlushTask: Task<Void, Never>?
+
+    @ObservationIgnored
+    private var terminationObserver: NSObjectProtocol?
+
     @ObservationIgnored
     private var referenceSnapshot: StudyReferenceSnapshot?
 
@@ -192,6 +204,71 @@ final class StudyStore {
                 }
             )
         }
+
+        // Quit, logout and shutdown: keep the latest focused time and scratchpad.
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.saveBeforeTermination()
+            }
+        }
+    }
+
+    deinit {
+        if let terminationObserver {
+            NotificationCenter.default.removeObserver(terminationObserver)
+        }
+    }
+
+    func saveBeforeTermination() {
+        guard let session else {
+            return
+        }
+
+        session.focusedSeconds = max(
+            session.focusedSeconds,
+            min(session.plannedSeconds, lock.focusedSeconds)
+        )
+        session.scratchpad = scratchpad
+        saveSessionCheckpoint()
+    }
+
+    func refreshTutorKey() async {
+        let checked = provider
+
+        guard checked.requiresAPIKey else {
+            tutorKeyMissing = false
+            return
+        }
+
+        let exists = try? await credentialExists(checked.keychainAccount)
+
+        if checked == provider {
+            tutorKeyMissing = exists.map { !$0 }
+        }
+    }
+
+    /// Ends an interrupted session record so it stops being flagged. Keeps all data.
+    func closeInterrupted(
+        _ interrupted: StudySession,
+        context: ModelContext
+    ) {
+        guard interrupted.endedAt == nil, interrupted.id != session?.id else {
+            return
+        }
+
+        interrupted.endedAt = interrupted.startedAt
+            .addingTimeInterval(Double(interrupted.focusedSeconds))
+
+        do {
+            try context.save()
+        } catch {
+            interrupted.endedAt = nil
+            errorMessage = "Could not save: \(error.localizedDescription)"
+        }
     }
 
     // MARK: - Setup-facing state
@@ -211,12 +288,18 @@ final class StudyStore {
         (referenceSnapshot ?? previewSnapshot).text
     }
 
+    // These two are read on every Setup redraw, so they avoid building a
+    // snapshot (which re-chunks all pasted notes).
     var referenceCharacterCount: Int {
-        (referenceSnapshot ?? previewSnapshot).characterCount
+        referenceSnapshot?.characterCount
+            ?? library.documents.reduce(0) { $0 + $1.characterCount }
+            + pastedNotes.trimmingCharacters(in: .whitespacesAndNewlines).count
     }
 
     var hasNotes: Bool {
-        (referenceSnapshot ?? previewSnapshot).hasContent
+        referenceSnapshot?.hasContent
+            ?? (!library.documents.isEmpty
+                || pastedNotes.contains { !$0.isWhitespace })
     }
 
     func removeLibraryDocument(
@@ -544,11 +627,6 @@ final class StudyStore {
 
         let snapshot = previewSnapshot
 
-        if let message = snapshot.validationError {
-            errorMessage = message
-            return false
-        }
-
         if let message = modelValidationError {
             errorMessage = message
             return false
@@ -557,32 +635,6 @@ final class StudyStore {
         let selectedProvider = provider
         let cleanedModel = AIProvider.normalizedModelIdentifier(model)
         let plannedSeconds = durationMinutes * 60
-
-        if selectedProvider.requiresAPIKey {
-            do {
-                let exists = try await credentialExists(
-                    selectedProvider.keychainAccount
-                )
-
-                guard exists else {
-                    errorMessage =
-                        "Add your \(selectedProvider.rawValue) API key in Settings before starting."
-                    return false
-                }
-            } catch {
-                errorMessage =
-                    "Could not check the \(selectedProvider.rawValue) API key in Keychain: \(error.localizedDescription)"
-                return false
-            }
-        }
-
-        guard
-            !lock.isActive,
-            session == nil,
-            !Task.isCancelled
-        else {
-            return false
-        }
 
         let newSession = StudySession(
             plannedSeconds: plannedSeconds,
@@ -665,6 +717,7 @@ final class StudyStore {
 
         cancelRequest()
         cancelSessionTasks()
+        errorMessage = nil
 
         current.completed = completed
         current.focusedSeconds = boundedFocused
@@ -697,7 +750,7 @@ final class StudyStore {
 
     func retrySummarySave() {
         guard
-            let summary,
+            summary != nil,
             let context = summaryContext
         else {
             summarySaveError = "Session save data is unavailable."
@@ -714,7 +767,6 @@ final class StudyStore {
             summarySaveError = error.localizedDescription
         }
 
-        _ = summary
     }
 
     func dismissSummary() {
@@ -848,7 +900,8 @@ final class StudyStore {
         activeRequestMode = nil
         activeRequestPrompt = nil
         isThinking = false
-        streamingResponse = ""
+        resetStream()
+        errorMessage = nil
 
         mode = .grade
         modeStates = Dictionary(
@@ -1039,7 +1092,7 @@ final class StudyStore {
         isThinking = false
         activeRequestMode = nil
         activeRequestPrompt = nil
-        streamingResponse = ""
+        resetStream()
 
         if wasActive, let canceledMode {
             restorePromptAfterFailure(
@@ -1094,8 +1147,6 @@ final class StudyStore {
             return
         }
 
-        let currentDraft = state(mode).draft
-
         updateState(mode) {
             if $0.draft == submittedPrompt {
                 $0.draft = ""
@@ -1103,8 +1154,6 @@ final class StudyStore {
 
             $0.recoverablePrompt = nil
         }
-
-        _ = currentDraft
     }
 
     // MARK: - AI requests
@@ -1190,6 +1239,11 @@ final class StudyStore {
             retrievalQuery = cleaned
 
         case .quiz:
+            guard snapshot.hasContent else {
+                errorMessage = "Quiz Me needs study material. Add files or notes before your next session."
+                return
+            }
+
             let earlier = StudyOrdering.recentFlashcards(
                 from: session.flashcards,
                 limit: 5
@@ -1311,7 +1365,8 @@ final class StudyStore {
         activeRequestPrompt = submittedPrompt
         activeRequestMode = selectedMode
         isThinking = true
-        streamingResponse = ""
+        errorMessage = nil
+        resetStream()
 
         updateState(selectedMode) {
             $0.completedResponse = ""
@@ -1353,7 +1408,7 @@ final class StudyStore {
                     self.currentTask = nil
                     self.activeRequestMode = nil
                     self.activeRequestPrompt = nil
-                    self.streamingResponse = ""
+                    self.resetStream()
                 }
             }
 
@@ -1368,7 +1423,7 @@ final class StudyStore {
                         return
                     }
 
-                    self.streamingResponse += fragment
+                    self.receive(fragment, requestID: id)
                 }
 
                 try Task.checkCancellation()
@@ -1380,7 +1435,7 @@ final class StudyStore {
                     return
                 }
 
-                let fullResponse = self.streamingResponse
+                let fullResponse = self.streamBuffer
 
                 guard !fullResponse.trimmingCharacters(
                     in: .whitespacesAndNewlines
@@ -1484,6 +1539,35 @@ final class StudyStore {
                 )
             }
         }
+    }
+
+    /// Publishes streamed text at most every 50 ms; one view update per token
+    /// makes long answers stutter.
+    private func receive(_ fragment: String, requestID id: UUID) {
+        streamBuffer += fragment
+
+        guard streamFlushTask == nil else {
+            return
+        }
+
+        streamingResponse = streamBuffer
+        streamFlushTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 50_000_000)
+
+            guard let self, !Task.isCancelled, self.requestID == id else {
+                return
+            }
+
+            self.streamFlushTask = nil
+            self.streamingResponse = self.streamBuffer
+        }
+    }
+
+    private func resetStream() {
+        streamFlushTask?.cancel()
+        streamFlushTask = nil
+        streamBuffer = ""
+        streamingResponse = ""
     }
 
     private static func message(

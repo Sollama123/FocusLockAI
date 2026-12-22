@@ -16,7 +16,7 @@ struct SetupView: View {
 
     @State private var showSettings = false
 
-    @State private var canvas = CanvasStore()
+    @State private var canvas: CanvasStore
 
     @State private var showImporter = false
 
@@ -30,23 +30,20 @@ struct SetupView: View {
 
     @State private var interruptedReview: StudySession?
 
+    @State private var pastReview: StudySession?
+
+    @State private var documentToRemove: LibraryDocument?
+
     private let presets = [25, 50, 90, 120]
+
+    init(store: StudyStore, canvas: CanvasStore? = nil) {
+        self.store = store
+        _canvas = State(initialValue: canvas ?? CanvasStore())
+    }
 
     var body: some View {
         ZStack {
             FL.canvas.ignoresSafeArea()
-
-            RadialGradient(
-                colors: [
-                    FL.accent.opacity(0.09),
-                    Color.clear
-                ],
-                center: .top,
-                startRadius: 0,
-                endRadius: 620
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
 
             VStack(spacing: 0) {
                 header
@@ -54,7 +51,7 @@ struct SetupView: View {
                 ScrollView {
                     VStack(
                         alignment: .leading,
-                        spacing: 20
+                        spacing: 24
                     ) {
                         introduction
 
@@ -64,34 +61,67 @@ struct SetupView: View {
                             interruptedBanner
                         }
 
-                        CanvasSectionView(canvas: canvas)
+                        durationSection
 
                         materialSection
-
-                        durationSection
 
                         providerSection
 
                         deepFocusSection
 
-                        startButton
+                        CanvasSectionView(canvas: canvas)
 
-                        historyFooter
+                        recentSessions
                     }
                     .frame(maxWidth: 610)
                     .padding(.horizontal, 40)
                     .padding(.vertical, 24)
                     .frame(maxWidth: .infinity)
                 }
+
+                Divider()
+
+                VStack(spacing: 8) {
+                    startButton
+                    historyFooter
+                }
+                .frame(maxWidth: 610)
+                .padding(.horizontal, 40)
+                .padding(.vertical, 14)
             }
         }
         .foregroundStyle(FL.primaryText)
-        .preferredColorScheme(.dark)
         .tint(FL.accent)
         .frame(
             minWidth: 820,
             minHeight: 680
         )
+        .task(id: store.provider) {
+            await store.refreshTutorKey()
+        }
+        .onChange(of: showSettings) { _, visible in
+            if !visible {
+                Task { await store.refreshTutorKey() }
+            }
+        }
+        .sheet(item: $pastReview) { session in
+            SessionSummaryView(session: session, isPastReview: true)
+        }
+        .confirmationDialog(
+            "Remove “\(documentToRemove?.title ?? "")” from your library?",
+            isPresented: Binding(
+                get: { documentToRemove != nil },
+                set: { if !$0 { documentToRemove = nil } }
+            )
+        ) {
+            Button("Remove", role: .destructive) {
+                if let id = documentToRemove?.id {
+                    store.removeLibraryDocument(id)
+                }
+            }
+        } message: {
+            Text("The original file on your Mac is not touched.")
+        }
         .sheet(isPresented: $showSettings) {
             BYOKSettingsView(store: store)
         }
@@ -196,6 +226,7 @@ struct SetupView: View {
             }
             .buttonStyle(IconButtonStyle())
             .help("API Keys and Model Settings")
+            .accessibilityLabel("Settings")
         }
         .padding(.horizontal, 28)
         // Leaves the window's traffic lights clear in the hidden-title-bar window.
@@ -208,7 +239,7 @@ struct SetupView: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("What are we studying today?")
+            Text("Start a focus session")
                 .font(
                     .system(
                         size: 30,
@@ -218,7 +249,7 @@ struct SetupView: View {
                 .tracking(-0.8)
 
             Text(
-                "Build a quiet space for deliberate practice."
+                "Pick a length and press Start. Everything below is optional."
             )
             .font(.system(size: 15))
             .foregroundStyle(FL.secondaryText)
@@ -235,7 +266,7 @@ struct SetupView: View {
 
     private var materialSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionCaption("Study library")
+            SectionCaption("Study material (optional)")
 
             VStack(spacing: 10) {
                 Image(systemName: "books.vertical")
@@ -297,7 +328,7 @@ struct SetupView: View {
                     .strokeBorder(
                         isTargeted
                             ? FL.accent
-                            : Color.white.opacity(0.15),
+                            : Color.primary.opacity(0.15),
                         style: StrokeStyle(
                             lineWidth: 1,
                             dash: [6, 5]
@@ -405,7 +436,7 @@ struct SetupView: View {
                         Spacer()
 
                         Button {
-                            store.removeLibraryDocument(document.id)
+                            documentToRemove = document
                         } label: {
                             Image(systemName: "xmark")
                         }
@@ -438,6 +469,7 @@ struct SetupView: View {
                 TextEditor(text: $store.pastedNotes)
                     .font(.system(size: 14))
                     .scrollContentBackground(.hidden)
+                    .accessibilityLabel("Pasted notes")
                     .frame(minHeight: 140)
                     .padding(12)
                     .flSurface(radius: 12)
@@ -530,6 +562,12 @@ struct SetupView: View {
                         interruptedReview = session
                     }
                     .buttonStyle(.bordered)
+
+                    Button("Dismiss") {
+                        store.closeInterrupted(session, context: context)
+                    }
+                    .buttonStyle(.bordered)
+                    .help("Stop flagging this session. It moves to Recent sessions.")
                 }
             }
 
@@ -594,6 +632,7 @@ struct SetupView: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(store.durationMinutes == minutes ? .isSelected : [])
                 }
             }
 
@@ -659,6 +698,8 @@ struct SetupView: View {
                     )
                 }
                 .buttonStyle(IconButtonStyle())
+                .help("API key and model")
+                .accessibilityLabel("API key and model")
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -669,7 +710,21 @@ struct SetupView: View {
                     .font(.caption)
                     .foregroundStyle(FL.danger)
                     .fixedSize(horizontal: false, vertical: true)
+            } else if store.tutorKeyMissing == true {
+                Text("No \(store.provider.rawValue) API key saved. You can still focus; add a key to use the tutor.")
+                    .font(.caption)
+                    .foregroundStyle(FL.warning)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            Text(
+                store.provider == .ollama
+                    ? "Ollama requests go to http://localhost:11434 using your configured model. A model may forward data to a third-party service; FocusLock does not guarantee local-only processing."
+                    : "When you ask the tutor, your question, relevant excerpts and any work photo are sent to \(store.provider.rawValue)."
+            )
+            .font(.caption)
+            .foregroundStyle(FL.muted)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -808,8 +863,7 @@ struct SetupView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(
-                !store.hasNotes
-                || store.isStarting
+                store.isStarting
                 || store.isImportingDocuments
             )
             .keyboardShortcut(.return, modifiers: .command)
@@ -834,19 +888,58 @@ struct SetupView: View {
             }
 
             Text(
-                store.provider == .ollama
-                    ? "Ollama requests go to http://localhost:11434 using your configured model. A model may forward data to a third-party service; FocusLock does not guarantee local-only processing."
-                    : "AI requests send relevant excerpts from your study library to \(store.provider.rawValue)."
+                "⌘↩ starts · ⌃⇧⌘L ends a session at any time"
             )
             .font(.caption)
             .foregroundStyle(FL.muted)
-            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
-            Text(
-                "Emergency recovery (while FocusLock is active): ⌃⇧⌘L"
-            )
-            .font(.caption)
-            .foregroundStyle(FL.muted)
+    private var pastSessions: [StudySession] {
+        Array(
+            history
+                .lazy
+                .filter { $0.endedAt != nil && $0.id != store.session?.id }
+                .prefix(5)
+        )
+    }
+
+    private var recentSessions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionCaption("Recent sessions")
+
+            if pastSessions.isEmpty {
+                Text("Finished sessions appear here, with notes, quiz results and export.")
+                    .font(.caption)
+                    .foregroundStyle(FL.muted)
+            }
+
+            ForEach(pastSessions, id: \.id) { session in
+                Button {
+                    pastReview = session
+                } label: {
+                    HStack {
+                        Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
+
+                        Spacer()
+
+                        Text(
+                            "\(session.focusedSeconds / 60) of \(session.plannedSeconds / 60) min"
+                                + (session.completed ? " · completed" : "")
+                        )
+                        .foregroundStyle(FL.secondaryText)
+
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(FL.muted)
+                    }
+                    .font(.callout)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .flSurface(radius: 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -932,6 +1025,8 @@ struct BYOKSettingsView: View {
                     Image(systemName: "xmark")
                 }
                 .buttonStyle(IconButtonStyle())
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Close")
             }
 
             Picker(
@@ -954,7 +1049,7 @@ struct BYOKSettingsView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .disabled(working)
+            .disabled(working || store.session != nil)
 
             VStack(alignment: .leading, spacing: 10) {
                 SectionCaption("Model identifier")
@@ -967,6 +1062,7 @@ struct BYOKSettingsView: View {
                     )
                 )
                 .textFieldStyle(.plain)
+                .disabled(store.session != nil)
                 .font(
                     .system(
                         size: 13,
@@ -1127,7 +1223,6 @@ struct BYOKSettingsView: View {
         .padding(30)
         .frame(width: 520)
         .background(FL.canvas)
-        .preferredColorScheme(.dark)
         .task(id: store.provider) {
             await refreshStatus()
         }

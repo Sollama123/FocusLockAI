@@ -32,7 +32,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
             return "gpt-4o"
 
         case .anthropic:
-            return "claude-3-5-sonnet-latest"
+            return "claude-sonnet-5-5"
 
         case .gemini:
             return "gemini-2.5-flash"

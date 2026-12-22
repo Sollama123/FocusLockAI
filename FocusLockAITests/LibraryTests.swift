@@ -973,3 +973,24 @@ final class LibraryStudyStoreTests: XCTestCase {
         XCTAssertNil(harness.store.errorMessage)
     }
 }
+
+final class LibraryStitchTests: XCTestCase {
+    @MainActor
+    func testStoredDocumentReadsBackWithoutRepeatedOverlap() throws {
+        let text = (1...400)
+            .map { "Sentence number \($0) is about cell biology." }
+            .joined(separator: "\n")
+        let library = LibraryStore.inMemory()
+
+        guard case .inserted(let document) = try library.add(
+            document: ImportedDocument(title: "Long", text: text)
+        ) else {
+            return XCTFail("not inserted")
+        }
+
+        XCTAssertGreaterThan(document.chunkCount, 1)
+        let read = try library.text(documentID: document.id)
+        let words = { (s: String) in s.split(whereSeparator: \.isWhitespace) }
+        XCTAssertEqual(words(read), words(text))
+    }
+}

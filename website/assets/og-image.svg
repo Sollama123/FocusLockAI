@@ -44,8 +44,8 @@
   <text x="72" y="246" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="82" font-weight="700" fill="#f4f4f5" letter-spacing="-4">Study deeply.</text>
   <text x="72" y="336" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="82" font-weight="700" fill="url(#title)" letter-spacing="-4">Leave slowly.</text>
 
-  <text x="74" y="396" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" fill="#a1a1aa">A native macOS study workspace with a private library, Canvas deadlines,</text>
-  <text x="74" y="430" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" fill="#a1a1aa">a multi-turn AI tutor, and an opt-in Deep Focus exit mode.</text>
+  <text x="74" y="396" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" fill="#a1a1aa">A native macOS study workspace with a private library,</text>
+  <text x="74" y="430" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" fill="#a1a1aa">Canvas deadlines, an AI tutor, and opt-in Deep Focus.</text>
 
   <!-- Feature pills -->
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600">
@@ -62,8 +62,8 @@
   <text x="74" y="582" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#71717a" letter-spacing=".3">Native macOS 14+ · SwiftUI · SQLite FTS5 · Bring your own key or Ollama</text>
 
   <!-- Deep Focus preview card -->
-  <g transform="translate(780 96)" filter="url(#shadow)">
-    <rect width="360" height="446" rx="26" fill="url(#card)" stroke="#ffffff" stroke-opacity=".12"/>
+  <g transform="translate(780 56)" filter="url(#shadow)">
+    <rect width="360" height="520" rx="26" fill="url(#card)" stroke="#ffffff" stroke-opacity=".12"/>
     <rect x="1" y="1" width="358" height="58" rx="25" fill="#ffffff" fill-opacity=".025"/>
 
     <g transform="translate(24 20)">
@@ -94,14 +94,14 @@
       <text x="42" y="77.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#d4d4d8">Type the passage exactly — paste disabled</text>
 
       <rect y="108" width="304" height="74" rx="12" fill="#0d0e11" fill-opacity=".7" stroke="#ffffff" stroke-opacity=".07"/>
-      <text x="15" y="26" font-family="'Iowan Old Style', Palatino, Georgia, serif" font-size="12.5" fill="#a1a1aa">Attention is the beginning of devotion. When you</text>
-      <text x="15" y="44" font-family="'Iowan Old Style', Palatino, Georgia, serif" font-size="12.5" fill="#a1a1aa">choose one task and return to it patiently, you are</text>
-      <text x="15" y="62" font-family="'Iowan Old Style', Palatino, Georgia, serif" font-size="12.5" fill="#71717a">not merely finishing work; you are…</text>
+      <text x="15" y="134" font-family="'Iowan Old Style', Palatino, Georgia, serif" font-size="12.5" fill="#a1a1aa">Attention is the beginning of devotion. When you</text>
+      <text x="15" y="152" font-family="'Iowan Old Style', Palatino, Georgia, serif" font-size="12.5" fill="#a1a1aa">choose one task and return to it patiently, you are</text>
+      <text x="15" y="170" font-family="'Iowan Old Style', Palatino, Georgia, serif" font-size="12.5" fill="#71717a">not merely finishing work; you are…</text>
 
-      <rect y="246" width="304" height="48" rx="12" fill="#6366f1"/>
-      <text x="152" y="276" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="650" fill="#ffffff">Return to studying</text>
+      <rect y="196" width="304" height="48" rx="12" fill="#6366f1"/>
+      <text x="152" y="226" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="650" fill="#ffffff">Return to studying</text>
 
-      <text x="152" y="322" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#71717a">⌃⇧⌘L emergency exit is always available</text>
+      <text x="152" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#71717a">⌃⇧⌘L emergency exit is always available</text>
     </g>
   </g>
 </svg>

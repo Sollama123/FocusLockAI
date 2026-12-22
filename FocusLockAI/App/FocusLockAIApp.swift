@@ -1,7 +1,22 @@
 import SwiftUI
 import SwiftData
+import AppKit
 
+/// Unit tests are hosted by the app. Under XCTest, run a bare application with
+/// no window, no Dock icon and no production store.
 @main
+@MainActor
+enum FocusLockMain {
+    static func main() {
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+            NSApplication.shared.run()
+        } else {
+            FocusLockAIApp.main()
+        }
+    }
+}
+
 @MainActor
 struct FocusLockAIApp: App {
     @State private var store = StudyStore()
@@ -12,7 +27,6 @@ struct FocusLockAIApp: App {
             id: "focuslock-main"
         ) {
             SetupView(store: store)
-                .preferredColorScheme(.dark)
                 .tint(FL.accent)
         }
         .defaultSize(

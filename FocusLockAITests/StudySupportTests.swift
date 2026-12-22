@@ -24,7 +24,6 @@ final class StudySupportTests: XCTestCase {
 
         XCTAssertEqual(snapshot.characterCount, 24)
         XCTAssertTrue(snapshot.hasContent)
-        XCTAssertNil(snapshot.validationError)
         XCTAssertEqual(snapshot.sections.map(\.title), ["Study Library"])
         XCTAssertEqual(snapshot.sessionNotes, snapshot.sections)
         XCTAssertTrue(
@@ -89,10 +88,6 @@ final class StudySupportTests: XCTestCase {
         XCTAssertFalse(snapshot.hasContent)
         XCTAssertTrue(snapshot.sections.isEmpty)
         XCTAssertTrue(snapshot.text.isEmpty)
-        XCTAssertEqual(
-            snapshot.validationError,
-            "Add study materials first."
-        )
         XCTAssertTrue(snapshot.personalChunks.isEmpty)
     }
 
@@ -104,7 +99,6 @@ final class StudySupportTests: XCTestCase {
         )
 
         XCTAssertTrue(snapshot.hasContent)
-        XCTAssertNil(snapshot.validationError)
         XCTAssertEqual(snapshot.characterCount, 120_000)
         XCTAssertGreaterThan(snapshot.personalChunks.count, 1)
         XCTAssertFalse(snapshot.personalChunks.contains {

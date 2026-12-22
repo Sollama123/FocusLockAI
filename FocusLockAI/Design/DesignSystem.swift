@@ -1,26 +1,36 @@
 import SwiftUI
+import AppKit
 
 enum FL {
-    static let canvas = Color(hex: 0x0D0E11)
-    static let surface = Color(hex: 0x14161B)
-    static let elevated = Color(hex: 0x1C1F26)
-    static let accent = Color(hex: 0x6366F1)
+    static let canvas = dynamic(light: 0xF6F6F4, dark: 0x0D0E11)
+    static let surface = dynamic(light: 0xFFFFFF, dark: 0x14161B)
+    static let elevated = dynamic(light: 0xECECEA, dark: 0x1C1F26)
+    static let accent = Color(hex: 0x4F52E5)
 
-    static let accentLight = Color(hex: 0xA5B4FC)
-    static let primaryText = Color(hex: 0xF4F4F5)
-    static let secondaryText = Color(hex: 0xA1A1AA)
-    static let muted = Color(hex: 0x71717A)
+    static let accentLight = dynamic(light: 0x3F42C4, dark: 0xA5B4FC)
+    static let primaryText = dynamic(light: 0x18181B, dark: 0xF4F4F5)
+    static let secondaryText = dynamic(light: 0x4B4B53, dark: 0xB4B4BD)
+    static let muted = dynamic(light: 0x64646C, dark: 0x8E8E98)
 
-    static let success = Color(hex: 0x34D399)
-    static let warning = Color(hex: 0xFBBF24)
-    static let danger = Color(hex: 0xFB7185)
+    static let success = dynamic(light: 0x047857, dark: 0x34D399)
+    static let warning = dynamic(light: 0x92540B, dark: 0xFBBF24)
+    static let danger = dynamic(light: 0xBE123C, dark: 0xFB7185)
 
-    static let border = Color.white.opacity(0.08)
+    static let border = Color.primary.opacity(0.1)
 
-    static let spring = Animation.spring(
-        response: 0.3,
-        dampingFraction: 0.8
-    )
+    /// nil (no animation) when Reduce Motion is on.
+    static var spring: Animation? {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            ? nil
+            : .spring(response: 0.3, dampingFraction: 0.8)
+    }
+
+    static func dynamic(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return NSColor(Color(hex: isDark ? dark : light))
+        })
+    }
 }
 
 extension Color {
@@ -73,29 +83,8 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(height: 46)
             .background(
-                LinearGradient(
-                    colors: [
-                        FL.accent,
-                        Color(hex: 0x5558DD)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: 11,
-                    style: .continuous
-                )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 11)
-                    .stroke(Color.white.opacity(0.12))
-            )
-            .shadow(
-                color: FL.accent.opacity(0.18),
-                radius: 14,
-                y: 5
+                FL.accent,
+                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
             )
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
             .opacity(isEnabled ? 1 : 0.4)

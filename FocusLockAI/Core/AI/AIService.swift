@@ -690,7 +690,7 @@ enum AIRequestPayloadBuilder {
 
             body = [
                 "model": model,
-                "max_tokens": 2_048,
+                "max_tokens": 16_000,
                 "stream": true,
                 "system": system,
                 "messages": messages

@@ -43,20 +43,20 @@ final class AppPreferencesTests: XCTestCase {
         let (defaults, preferences, _) = makeDefaults()
 
         preferences.saveModel("  gpt-4o-mini \n", for: .openAI)
-        preferences.saveModel("claude-3-5-sonnet-latest", for: .anthropic)
+        preferences.saveModel("claude-haiku-5-5", for: .anthropic)
         preferences.saveModel("llama3.2:latest", for: .ollama)
 
         XCTAssertEqual(preferences.loadModel(for: .openAI), "gpt-4o-mini")
         XCTAssertEqual(
             preferences.loadModel(for: .anthropic),
-            "claude-3-5-sonnet-latest"
+            "claude-haiku-5-5"
         )
         XCTAssertEqual(preferences.loadModel(for: .ollama), "llama3.2:latest")
         XCTAssertEqual(preferences.loadModel(for: .gemini), AIProvider.gemini.defaultModel)
 
         let reloaded = AppPreferences(defaults: defaults)
         XCTAssertEqual(reloaded.loadModel(for: .openAI), "gpt-4o-mini")
-        XCTAssertEqual(reloaded.loadModel(for: .anthropic), "claude-3-5-sonnet-latest")
+        XCTAssertEqual(reloaded.loadModel(for: .anthropic), "claude-haiku-5-5")
         XCTAssertEqual(reloaded.loadModel(for: .ollama), "llama3.2:latest")
         XCTAssertEqual(reloaded.loadModel(for: .gemini), AIProvider.gemini.defaultModel)
     }
